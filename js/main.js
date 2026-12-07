@@ -13,6 +13,7 @@
     let level1 = null;
     let level2 = null;
     let level3 = null;
+    let level4 = null;
     let activeLevelId = 1;
     let wasGameActive = false;
 
@@ -33,6 +34,9 @@
     let rafId = 0;
 
     function getActiveLevel() {
+      if (activeLevelId === 4) {
+        return level4;
+      }
       if (activeLevelId === 3) {
         return level3;
       }
@@ -40,7 +44,7 @@
     }
 
     function selectActiveLevel(levelId) {
-      activeLevelId = levelId === 3 ? 3 : levelId === 2 ? 2 : 1;
+      activeLevelId = [1, 2, 3, 4].includes(levelId) ? levelId : 1;
       if (level1 && typeof level1.setActive === "function") {
         level1.setActive(activeLevelId === 1);
       }
@@ -49,6 +53,9 @@
       }
       if (level3 && typeof level3.setActive === "function") {
         level3.setActive(activeLevelId === 3);
+      }
+      if (level4 && typeof level4.setActive === "function") {
+        level4.setActive(activeLevelId === 4);
       }
     }
 
@@ -135,6 +142,13 @@
           activeLevel.isCompleted() ||
           (typeof activeLevel.isFailed === "function" &&
             activeLevel.isFailed()));
+
+      if (
+        activeLevel &&
+        typeof activeLevel.updatePlatforms === "function"
+      ) {
+        activeLevel.updatePlatforms(dt);
+      }
 
       if (player && app.Player && typeof app.Player.update === "function") {
         let controls = {
@@ -250,6 +264,15 @@
             input.reset();
           }
           renderFrame();
+        } else if (activeLevelId === 3) {
+          selectActiveLevel(4);
+          if (level4) {
+            level4.reset(player);
+          }
+          if (input) {
+            input.reset();
+          }
+          renderFrame();
         } else if (menuController && menuController.navigateTo) {
           menuController.navigateTo("levels");
         }
@@ -269,6 +292,9 @@
     }
     if (app.Level3 && typeof app.Level3.create === "function") {
       level3 = app.Level3.create(sharedCallbacks);
+    }
+    if (app.Level4 && typeof app.Level4.create === "function") {
+      level4 = app.Level4.create(sharedCallbacks);
     }
     selectActiveLevel(1);
 

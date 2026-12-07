@@ -81,6 +81,7 @@
    */
   function resolveVertical(player, prevY, platforms) {
     player.grounded = false;
+    player.groundPlatform = null;
 
     if (!Array.isArray(platforms) || platforms.length === 0) {
       return;
@@ -96,15 +97,18 @@
         continue;
       }
 
+      const stepTolerance = 6 + Math.abs(plat.dy || 0);
+
       // Landing on platform top
       if (
         player.vy >= 0 &&
-        prevBottom <= plat.y + 6 &&
-        box.bottom >= plat.y
+        prevBottom <= plat.y + stepTolerance &&
+        box.bottom >= plat.y - Math.max(0, -(plat.dy || 0))
       ) {
         player.y = plat.y;
         player.vy = 0;
         player.grounded = true;
+        player.groundPlatform = plat;
         box.bottom = player.y;
         box.top = player.y - box.height;
         continue;

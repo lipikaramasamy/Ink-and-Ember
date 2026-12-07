@@ -56,6 +56,7 @@
       vx: 0,
       vy: 0,
       grounded: true,
+      groundPlatform: null,
       coyoteTimer: 0,
       jumpBufferTimer: 0,
       facing: 1,
@@ -167,6 +168,19 @@
       return;
     }
     const step = Math.min(dt, 0.05);
+    const wasGrounded = player.grounded;
+
+    // Carry player naturally with moving platform when standing on it
+    if (player.grounded && player.groundPlatform) {
+      player.x += player.groundPlatform.dx || 0;
+      player.y += player.groundPlatform.dy || 0;
+      if (player.x < MOVEMENT.minX) {
+        player.x = MOVEMENT.minX;
+      } else if (player.x > MOVEMENT.maxX) {
+        player.x = MOVEMENT.maxX;
+      }
+    }
+
     const prevY = player.y;
     const axis =
       typeof controls === "number"
@@ -324,6 +338,16 @@
       if (player.vy < 0) {
         player.vy = 0;
       }
+    }
+
+    // Visual landing feedback when stepping onto a moving platform
+    if (
+      !wasGrounded &&
+      player.grounded &&
+      player.groundPlatform &&
+      player.groundPlatform.isMoving
+    ) {
+      player.groundPlatform.landingPulse = 1;
     }
 
     // Connect animation state to physics
