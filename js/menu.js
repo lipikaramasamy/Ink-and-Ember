@@ -71,7 +71,14 @@
     }
   }
 
-  function createMenuController(onVisualSettingChange) {
+  function createMenuController(optionsOrCallback) {
+    const options =
+      typeof optionsOrCallback === "function"
+        ? { onVisualSettingChange: optionsOrCallback }
+        : optionsOrCallback || {};
+    const onVisualSettingChange = options.onVisualSettingChange;
+    const onScreenChange = options.onScreenChange;
+
     const overlay = document.getElementById("uiOverlay");
     if (!overlay) {
       console.error("UI overlay #uiOverlay not found.");
@@ -110,8 +117,11 @@
 
     const navigation = app.Navigation
       ? app.Navigation.create(overlay, {
-          onNavigate: () => {
+          onNavigate: (screenName) => {
             updateSettingsUi();
+            if (typeof onScreenChange === "function") {
+              onScreenChange(screenName);
+            }
           }
         })
       : null;
@@ -222,6 +232,8 @@
 
     return {
       getState: () => ({ ...state }),
+      getActiveScreen: () =>
+        navigation ? navigation.getCurrentScreen() : "menu",
       navigateTo: (screenName) => navigate(screenName, 440)
     };
   }

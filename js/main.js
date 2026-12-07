@@ -2,7 +2,7 @@
  * INK & EMBER — Application Entry Point
  *
  * Coordinates canvas initialization, responsive resizing,
- * animated environment loop, and interactive main menu setup.
+ * delta-time environmental animation loop, and interactive main menu setup.
  */
 (function (app) {
   "use strict";
@@ -12,12 +12,27 @@
     let menuController = null;
     let lastTimestamp = 0;
     let elapsedTime = 0;
+    let rafId = 0;
 
     function isVfxEnabled() {
       if (!menuController || typeof menuController.getState !== "function") {
         return true;
       }
       return menuController.getState().vfxEnabled !== false;
+    }
+
+    function isGameScreenActive() {
+      if (
+        !menuController ||
+        typeof menuController.getActiveScreen !== "function"
+      ) {
+        return false;
+      }
+      return menuController.getActiveScreen() === "game";
+    }
+
+    function shouldAnimate() {
+      return !document.hidden && isVfxEnabled() && isGameScreenActive();
     }
 
     function renderFrame() {
@@ -36,41 +51,70 @@
       );
     }
 
+    function stopAnimationLoop() {
+      if (rafId) {
+        cancelAnimationFrame(rafId);
+        rafId = 0;
+      }
+      lastTimestamp = 0;
+    }
+
     function tick(timestamp) {
+      rafId = 0;
+
+      if (!shouldAnimate()) {
+        lastTimestamp = 0;
+        return;
+      }
+
       if (!lastTimestamp) {
         lastTimestamp = timestamp;
       }
       const dt = Math.min((timestamp - lastTimestamp) / 1000, 0.05);
       lastTimestamp = timestamp;
 
-      if (isVfxEnabled()) {
-        elapsedTime += dt;
-        if (
-          surface &&
-          app.Environment &&
-          typeof app.Environment.updateParticles === "function"
-        ) {
-          app.Environment.updateParticles(
-            dt,
-            surface.logicalWidth,
-            surface.logicalHeight
-          );
-        }
+      elapsedTime += dt;
+      if (
+        surface &&
+        app.Environment &&
+        typeof app.Environment.updateParticles === "function"
+      ) {
+        app.Environment.updateParticles(
+          dt,
+          surface.logicalWidth,
+          surface.logicalHeight
+        );
       }
 
       renderFrame();
-      requestAnimationFrame(tick);
+      rafId = requestAnimationFrame(tick);
+    }
+
+    function syncAnimationState() {
+      renderFrame();
+      if (shouldAnimate()) {
+        if (!rafId) {
+          lastTimestamp = 0;
+          rafId = requestAnimationFrame(tick);
+        }
+      } else {
+        stopAnimationLoop();
+      }
     }
 
     surface = app.CanvasManager.create("gameCanvas", renderFrame);
 
     if (app.Menu && typeof app.Menu.create === "function") {
-      menuController = app.Menu.create(renderFrame);
+      menuController = app.Menu.create({
+        onVisualSettingChange: syncAnimationState,
+        onScreenChange: syncAnimationState
+      });
     }
 
+    document.addEventListener("visibilitychange", syncAnimationState);
+
     if (surface) {
-      renderFrame();
-      requestAnimationFrame(tick);
+      syncAnimationState();
     }
   }
 

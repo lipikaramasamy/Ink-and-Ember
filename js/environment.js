@@ -16,7 +16,9 @@
 
   let cachedGrainPattern = null;
   const embers = [];
+  const wisps = [];
   let particlesInitialized = false;
+  const particleRng = createRng(9187);
 
   /**
    * Deterministic pseudo-random generator for consistent studio textures.
@@ -84,7 +86,60 @@
   }
 
   /**
-   * Initialize the reusable pool of glowing orange ember particles.
+   * Reset a single ember particle near the kilns or studio floor.
+   */
+  function resetEmber(p, width, height, randomProgress) {
+    const spawnNearLeftKiln = particleRng() < 0.35;
+    const spawnNearRightKiln = !spawnNearLeftKiln && particleRng() < 0.54;
+
+    if (spawnNearLeftKiln) {
+      p.x = 178 + (particleRng() - 0.5) * 90;
+    } else if (spawnNearRightKiln) {
+      p.x = width - 178 + (particleRng() - 0.5) * 90;
+    } else {
+      p.x = 70 + particleRng() * (width - 140);
+    }
+
+    p.y = height - 76 - (randomProgress ? particleRng() * 340 : particleRng() * 24);
+    p.vx = (particleRng() - 0.5) * 10;
+    p.vy = -(14 + particleRng() * 18);
+    p.radius = 1.4 + particleRng() * 2.0;
+    p.maxAlpha = 0.42 + particleRng() * 0.45;
+    p.lifetime = 4.5 + particleRng() * 4.5;
+    p.age = randomProgress ? particleRng() * p.lifetime : 0;
+    p.phase = particleRng() * Math.PI * 2;
+    p.driftSpeed = 1.1 + particleRng() * 1.6;
+    p.alpha = 0;
+  }
+
+  /**
+   * Reset a soft steam / magical ink wisp near the kiln chimneys or pipes.
+   */
+  function resetWisp(w, width, height, randomProgress) {
+    const sources = [
+      { x: 178, y: 185 },
+      { x: width - 178, y: 185 },
+      { x: 195, y: 245 },
+      { x: width - 210, y: 270 }
+    ];
+    const src = sources[Math.floor(particleRng() * sources.length)];
+
+    w.x = src.x + (particleRng() - 0.5) * 18;
+    w.y = src.y - (randomProgress ? particleRng() * 80 : 0);
+    w.vx = (particleRng() - 0.5) * 6;
+    w.vy = -(8 + particleRng() * 8);
+    w.baseRadius = 9 + particleRng() * 7;
+    w.maxAlpha = 0.08 + particleRng() * 0.06;
+    w.lifetime = 3.2 + particleRng() * 2.2;
+    w.age = randomProgress ? particleRng() * w.lifetime : 0;
+    w.phase = particleRng() * Math.PI * 2;
+    w.isInkTint = particleRng() > 0.55;
+    w.alpha = 0;
+    w.radius = w.baseRadius;
+  }
+
+  /**
+   * Initialize controlled pools of ember particles and steam/ink wisps.
    */
   function initParticles(width, height) {
     if (particlesInitialized) {
@@ -92,24 +147,23 @@
     }
     particlesInitialized = true;
 
-    const rand = createRng(9187);
-    const count = 26;
-    for (let i = 0; i < count; i++) {
-      embers.push({
-        x: 60 + rand() * (width - 120),
-        y: 90 + rand() * (height - 150),
-        vx: (rand() - 0.5) * 14,
-        vy: -(12 + rand() * 20),
-        radius: 1.3 + rand() * 2.1,
-        alpha: 0.35 + rand() * 0.55,
-        phase: rand() * Math.PI * 2,
-        driftSpeed: 1.2 + rand() * 1.8
-      });
+    const emberCount = 24;
+    for (let i = 0; i < emberCount; i++) {
+      const p = {};
+      resetEmber(p, width, height, true);
+      embers.push(p);
+    }
+
+    const wispCount = 10;
+    for (let i = 0; i < wispCount; i++) {
+      const w = {};
+      resetWisp(w, width, height, true);
+      wisps.push(w);
     }
   }
 
   /**
-   * Update ember particle positions and subtle horizontal sway.
+   * Update ember and wisp particles using delta-time.
    * @param {number} dt Seconds since last frame
    * @param {number} width
    * @param {number} height
@@ -119,19 +173,43 @@
     const step = Math.min(dt, 0.05);
 
     for (const p of embers) {
+      p.age += step;
+      if (p.age >= p.lifetime || p.y < 36) {
+        resetEmber(p, width, height, false);
+        continue;
+      }
+
+      const lifeRatio = p.age / p.lifetime;
+      const fadeEnvelope = Math.sin(lifeRatio * Math.PI);
+      const glowPulse = 0.82 + Math.sin(p.phase * 2.2) * 0.18;
+      p.alpha = p.maxAlpha * fadeEnvelope * glowPulse;
+
       p.phase += step * p.driftSpeed;
-      p.x += (p.vx + Math.sin(p.phase) * 10) * step;
+      p.x += (p.vx + Math.sin(p.phase) * 11) * step;
       p.y += p.vy * step;
 
-      if (p.y < 36) {
-        p.y = height - 72;
-        p.x = 70 + ((p.x * 1.37) % (width - 140));
-      }
       if (p.x < 36) {
         p.x = width - 44;
       } else if (p.x > width - 36) {
         p.x = 44;
       }
+    }
+
+    for (const w of wisps) {
+      w.age += step;
+      if (w.age >= w.lifetime || w.y < 32) {
+        resetWisp(w, width, height, false);
+        continue;
+      }
+
+      const lifeRatio = w.age / w.lifetime;
+      const fadeEnvelope = Math.sin(lifeRatio * Math.PI);
+      w.alpha = w.maxAlpha * fadeEnvelope;
+      w.radius = w.baseRadius * (1 + lifeRatio * 0.95);
+
+      w.phase += step * 1.4;
+      w.x += (w.vx + Math.sin(w.phase) * 5) * step;
+      w.y += w.vy * step;
     }
   }
 
@@ -275,19 +353,22 @@
       ctx.fill();
     }
 
-    // Glowing furnace mouth
-    const flicker = 0.85 + Math.sin(time * 5.2 + cx) * 0.15;
+    // Glowing furnace mouth with gentle breathing pulse
+    const pulse =
+      0.86 +
+      Math.sin(time * 2.4 + cx) * 0.09 +
+      Math.sin(time * 5.7 + cx * 0.3) * 0.05;
     const hearthGrad = ctx.createRadialGradient(
       cx,
       baseY - 24,
       4,
       cx,
       baseY - 24,
-      30
+      32
     );
-    hearthGrad.addColorStop(0, `rgba(255, 224, 150, ${0.95 * flicker})`);
-    hearthGrad.addColorStop(0.45, `rgba(232, 114, 38, ${0.85 * flicker})`);
-    hearthGrad.addColorStop(1, "rgba(130, 42, 14, 0.9)");
+    hearthGrad.addColorStop(0, `rgba(255, 226, 156, ${0.96 * pulse})`);
+    hearthGrad.addColorStop(0.45, `rgba(232, 114, 38, ${0.86 * pulse})`);
+    hearthGrad.addColorStop(1, "rgba(130, 42, 14, 0.92)");
 
     ctx.fillStyle = hearthGrad;
     ctx.beginPath();
@@ -381,9 +462,12 @@
     ctx.fill();
     ctx.fillRect(lx - 9, ly + 22, 18, 5);
 
-    // Warm glass core
-    const pulse = 0.85 + Math.sin(time * 4.1 + phase) * 0.15;
-    ctx.fillStyle = `rgba(245, 165, 66, ${0.9 * pulse})`;
+    // Warm glass core with subtle organic candle flicker
+    const pulse =
+      0.84 +
+      Math.sin(time * 3.7 + phase) * 0.09 +
+      Math.sin(time * 8.3 + phase * 1.7) * 0.07;
+    ctx.fillStyle = `rgba(245, 165, 66, ${0.92 * pulse})`;
     ctx.fillRect(lx - 6, ly + 4, 12, 18);
     ctx.strokeStyle = "#241911";
     ctx.lineWidth = 1.4;
@@ -558,7 +642,7 @@
   }
 
   /**
-   * Layer 4: Decorative Particles — Glowing orange ember motes.
+   * Layer 4: Decorative Particles — Soft steam/ink wisps and glowing orange embers.
    */
   function renderDecorativeParticles(ctx, width, height, cameraX, vfxEnabled) {
     if (!vfxEnabled) {
@@ -569,15 +653,41 @@
     ctx.save();
     ctx.translate(-(cameraX || 0) * PARALLAX.mid, 0);
 
+    // Soft steam & magical ink wisps
+    for (const w of wisps) {
+      if (w.alpha <= 0.005) {
+        continue;
+      }
+      const wGrad = ctx.createRadialGradient(w.x, w.y, 0, w.x, w.y, w.radius);
+      if (w.isInkTint) {
+        wGrad.addColorStop(0, `rgba(74, 50, 34, ${w.alpha})`);
+        wGrad.addColorStop(0.6, `rgba(110, 82, 52, ${w.alpha * 0.45})`);
+        wGrad.addColorStop(1, "rgba(74, 50, 34, 0)");
+      } else {
+        wGrad.addColorStop(0, `rgba(250, 236, 212, ${w.alpha * 1.2})`);
+        wGrad.addColorStop(0.6, `rgba(232, 198, 152, ${w.alpha * 0.5})`);
+        wGrad.addColorStop(1, "rgba(232, 198, 152, 0)");
+      }
+
+      ctx.fillStyle = wGrad;
+      ctx.beginPath();
+      ctx.arc(w.x, w.y, w.radius, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Glowing orange ember motes
     for (const p of embers) {
-      const glow = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, p.radius * 3.5);
-      glow.addColorStop(0, `rgba(255, 220, 140, ${p.alpha})`);
-      glow.addColorStop(0.45, `rgba(217, 107, 39, ${p.alpha * 0.7})`);
+      if (p.alpha <= 0.01) {
+        continue;
+      }
+      const glow = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, p.radius * 3.6);
+      glow.addColorStop(0, `rgba(255, 224, 148, ${p.alpha})`);
+      glow.addColorStop(0.45, `rgba(217, 107, 39, ${p.alpha * 0.72})`);
       glow.addColorStop(1, "rgba(217, 107, 39, 0)");
 
       ctx.fillStyle = glow;
       ctx.beginPath();
-      ctx.arc(p.x, p.y, p.radius * 3.5, 0, Math.PI * 2);
+      ctx.arc(p.x, p.y, p.radius * 3.6, 0, Math.PI * 2);
       ctx.fill();
     }
 
@@ -602,24 +712,27 @@
       ctx.save();
       ctx.translate(-(cameraX || 0) * PARALLAX.mid, 0);
 
-      // Warm orange kiln hearth light pools
+      // Warm orange kiln hearth light pools with gentle breathing pulse
       const kilnPositions = [178, width - 178];
       for (const kx of kilnPositions) {
-        const flicker = 0.88 + Math.sin(time * 4.5 + kx) * 0.12;
+        const pulse =
+          0.88 +
+          Math.sin(time * 2.4 + kx) * 0.08 +
+          Math.sin(time * 5.1 + kx * 0.5) * 0.04;
         const kilnGlow = ctx.createRadialGradient(
           kx,
           height - 92,
           10,
           kx,
           height - 92,
-          170
+          180
         );
-        kilnGlow.addColorStop(0, `rgba(232, 114, 38, ${0.24 * flicker})`);
-        kilnGlow.addColorStop(0.55, `rgba(217, 107, 39, ${0.09 * flicker})`);
+        kilnGlow.addColorStop(0, `rgba(232, 114, 38, ${0.26 * pulse})`);
+        kilnGlow.addColorStop(0.55, `rgba(217, 107, 39, ${0.1 * pulse})`);
         kilnGlow.addColorStop(1, "rgba(217, 107, 39, 0)");
         ctx.fillStyle = kilnGlow;
         ctx.beginPath();
-        ctx.arc(kx, height - 92, 170, 0, Math.PI * 2);
+        ctx.arc(kx, height - 92, 180, 0, Math.PI * 2);
         ctx.fill();
       }
 
