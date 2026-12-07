@@ -149,6 +149,10 @@
         return;
       }
 
+      if (currentScreen === "game") {
+        return;
+      }
+
       const activeEl = screenMap.get(currentScreen);
       const items = getInteractiveItems(activeEl);
       if (items.length === 0) {

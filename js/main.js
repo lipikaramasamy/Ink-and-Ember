@@ -10,6 +10,10 @@
   function init() {
     let surface = null;
     let menuController = null;
+    const input =
+      app.Input && typeof app.Input.create === "function"
+        ? app.Input.create()
+        : null;
     let player =
       app.Player && typeof app.Player.create === "function"
         ? app.Player.create(145, 532)
@@ -80,7 +84,9 @@
       lastTimestamp = timestamp;
 
       if (player && app.Player && typeof app.Player.update === "function") {
-        app.Player.update(player, dt);
+        const axis =
+          isGameScreenActive() && input ? input.getHorizontalAxis() : 0;
+        app.Player.update(player, dt, axis);
       }
 
       if (isVfxEnabled()) {
@@ -103,6 +109,9 @@
     }
 
     function syncAnimationState() {
+      if (!isGameScreenActive() && input) {
+        input.reset();
+      }
       renderFrame();
       if (shouldAnimate()) {
         if (!rafId) {

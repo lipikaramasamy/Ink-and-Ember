@@ -8,9 +8,23 @@
   "use strict";
 
   const VALID_STATES = ["idle", "walk", "jump", "fall"];
+  const MOVEMENT = {
+    maxSpeed: 240,
+    acceleration: 1650,
+    deceleration: 1950,
+    minX: 44,
+    maxX: 956
+  };
 
   function lerp(a, b, t) {
     return a + (b - a) * t;
+  }
+
+  function moveToward(current, target, maxDelta) {
+    if (Math.abs(target - current) <= maxDelta) {
+      return target;
+    }
+    return current + Math.sign(target - current) * maxDelta;
   }
 
   /**
@@ -22,6 +36,7 @@
     return {
       x: x || 145,
       y: y || 532,
+      vx: 0,
       facing: 1,
       state: "idle",
       animTime: 0,
@@ -115,15 +130,44 @@
   }
 
   /**
-   * Advance animation clock and smoothly blend current pose toward target pose.
+   * Advance horizontal movement, boundary clamping, and animation blending.
    * @param {object} player
    * @param {number} dt Seconds since last frame
+   * @param {number} [inputAxis=0] -1 (left), 0 (idle), or 1 (right)
    */
-  function updatePlayer(player, dt) {
+  function updatePlayer(player, dt, inputAxis) {
     if (!player) {
       return;
     }
     const step = Math.min(dt, 0.05);
+    const axis = inputAxis || 0;
+
+    if (axis !== 0) {
+      player.facing = axis > 0 ? 1 : -1;
+      player.vx = moveToward(
+        player.vx,
+        axis * MOVEMENT.maxSpeed,
+        MOVEMENT.acceleration * step
+      );
+    } else {
+      player.vx = moveToward(player.vx, 0, MOVEMENT.deceleration * step);
+    }
+
+    player.x += player.vx * step;
+
+    if (player.x <= MOVEMENT.minX) {
+      player.x = MOVEMENT.minX;
+      if (player.vx < 0) {
+        player.vx = 0;
+      }
+    } else if (player.x >= MOVEMENT.maxX) {
+      player.x = MOVEMENT.maxX;
+      if (player.vx > 0) {
+        player.vx = 0;
+      }
+    }
+
+    player.state = Math.abs(player.vx) > 12 ? "walk" : "idle";
     player.animTime += step;
 
     const target = getTargetPose(player.state, player.animTime);
