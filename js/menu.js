@@ -8,16 +8,16 @@
   "use strict";
 
   const PLANNED_LEVELS = [
-    { id: 1, title: "The Apprentice's Margin", unlocked: true },
-    { id: 2, title: "First Firing", unlocked: false },
-    { id: 3, title: "Dual Filaments", unlocked: false },
-    { id: 4, title: "The Draftsman's Draft", unlocked: false },
-    { id: 5, title: "Tempered Vellum", unlocked: false },
-    { id: 6, title: "Kiln Flue", unlocked: false },
-    { id: 7, title: "Calligrapher's Trial", unlocked: false },
-    { id: 8, title: "Cracked Glaze", unlocked: false },
-    { id: 9, title: "Crucible Ascent", unlocked: false },
-    { id: 10, title: "Heart of the Master Kiln", unlocked: false }
+    { id: 1, title: "The Apprentice's Margin", unlocked: true, completed: false },
+    { id: 2, title: "First Firing", unlocked: false, completed: false },
+    { id: 3, title: "Dual Filaments", unlocked: false, completed: false },
+    { id: 4, title: "The Draftsman's Draft", unlocked: false, completed: false },
+    { id: 5, title: "Tempered Vellum", unlocked: false, completed: false },
+    { id: 6, title: "Kiln Flue", unlocked: false, completed: false },
+    { id: 7, title: "Calligrapher's Trial", unlocked: false, completed: false },
+    { id: 8, title: "Cracked Glaze", unlocked: false, completed: false },
+    { id: 9, title: "Crucible Ascent", unlocked: false, completed: false },
+    { id: 10, title: "Heart of the Master Kiln", unlocked: false, completed: false }
   ];
 
   const state = {
@@ -147,10 +147,15 @@
         card.disabled = !level.unlocked;
 
         const numLabel = String(level.id).padStart(2, "0");
+        const statusLabel = level.completed
+          ? "Completed"
+          : level.unlocked
+            ? "Available"
+            : "Locked";
         card.innerHTML = `
           <span class="level-num">LEVEL ${numLabel}</span>
           <span class="level-name">${level.title}</span>
-          <span class="level-status">${level.unlocked ? "Available" : "Locked"}</span>
+          <span class="level-status">${statusLabel}</span>
         `;
 
         if (level.unlocked) {
@@ -230,11 +235,20 @@
       navigation.refreshSelection();
     }
 
+    function markLevelCompleted(levelId) {
+      const target = PLANNED_LEVELS.find((l) => l.id === levelId && l.unlocked);
+      if (target) {
+        target.completed = true;
+        renderLevels();
+      }
+    }
+
     return {
       getState: () => ({ ...state }),
       getActiveScreen: () =>
         navigation ? navigation.getCurrentScreen() : "menu",
-      navigateTo: (screenName) => navigate(screenName, 440)
+      navigateTo: (screenName) => navigate(screenName, 440),
+      markLevelCompleted
     };
   }
 

@@ -10,6 +10,7 @@
   <script src="js/environment.js" defer></script>
   <script src="js/input.js" defer></script>
   <script src="js/player.js" defer></script>
+  <script src="js/level1.js" defer></script>
   <script src="js/renderer.js" defer></script>
   <script src="js/navigation.js" defer></script>
   <script src="js/menu.js" defer></script>
@@ -56,24 +57,105 @@
             </nav>
           </section>
 
-          <!-- Level 1 Introduction Screen -->
-          <section class="menu-screen" data-screen="game" aria-label="Level 1 introduction" aria-hidden="true">
-            <div class="panel-card panel-card--compact">
-              <p class="panel-kicker">CHAPTER I</p>
-              <h2 class="panel-title">The Apprentice's Margin</h2>
-              <div class="menu-rule" aria-hidden="true"></div>
-              <p class="panel-copy">
-                Step onto the illuminated vellum of the outer studio. Here, fresh ink
-                dries slowly beside the cooling hearth—a quiet threshold before the
-                pyrometer trials begin.
-              </p>
-              <p class="panel-note">
-                Level 1 gameplay and movement will be introduced in the upcoming phases.
-              </p>
-              <div class="panel-actions">
-                <button type="button" class="menu-btn menu-btn--primary" data-action="back-menu">
-                  BACK TO MENU
+          <!-- Level 1 Playable Screen & HUD -->
+          <section class="menu-screen game-hud-screen" data-screen="game" aria-label="Level 1 The First Spark" aria-hidden="true">
+            <div class="hud-top-bar">
+              <div class="hud-objective-box">
+                <span id="hudStepBadge" class="hud-badge">OBJECTIVE 1/8</span>
+                <p id="hudObjectiveText" class="hud-objective-text">
+                  Move left and right (A / D or Arrow Keys)
+                </p>
+              </div>
+              <div class="hud-actions">
+                <button type="button" id="btnRestartLevel" class="hud-btn">
+                  RESTART
                 </button>
+                <button type="button" id="btnHudMenu" class="hud-btn">
+                  MENU
+                </button>
+              </div>
+            </div>
+
+            <button type="button" id="btnInteractPrompt" class="interact-prompt">
+              [E] or Click to Inspect Pyrometer
+            </button>
+
+            <!-- Pyrometer Control Modal -->
+            <div id="pyrometerModal" class="game-modal" aria-hidden="true">
+              <div class="panel-card panel-card--compact pyro-card">
+                <p class="panel-kicker">MAGICAL PYROMETER</p>
+                <h2 class="panel-title">CALIBRATE KILN &amp; FILAMENT</h2>
+                <div class="menu-rule" aria-hidden="true"></div>
+
+                <div class="pyro-target-row">
+                  <span>Target Filament:</span>
+                  <span class="filament-pill">
+                    <span class="swatch swatch--amber"></span>
+                    Amber Glow
+                  </span>
+                </div>
+
+                <div class="pyro-color-group" role="group" aria-label="Select filament colour">
+                  <button type="button" class="color-btn" data-pyro-color="cobalt">
+                    <span class="swatch swatch--cobalt"></span> Cobalt
+                  </button>
+                  <button type="button" class="color-btn" data-pyro-color="amber">
+                    <span class="swatch swatch--amber"></span> Amber
+                  </button>
+                  <button type="button" class="color-btn" data-pyro-color="crimson">
+                    <span class="swatch swatch--crimson"></span> Crimson
+                  </button>
+                </div>
+
+                <div class="pyro-temp-section">
+                  <div class="temp-header">
+                    <span>Kiln Temperature</span>
+                    <strong id="pyroTempValue">82°</strong>
+                  </div>
+                  <div class="temp-track">
+                    <div class="temp-safe-zone" title="Safe Zone: 42°–68°"></div>
+                    <div id="pyroTempFill" class="temp-fill"></div>
+                  </div>
+                  <div class="temp-controls">
+                    <button type="button" id="btnTempDown" class="hud-btn">− Cool (-8°)</button>
+                    <button type="button" id="btnTempUp" class="hud-btn">+ Heat (+8°)</button>
+                  </div>
+                </div>
+
+                <p id="pyroCoreStatus" class="core-status is-unsafe">
+                  Fragile Core: Overheating! Cool kiln
+                </p>
+                <p id="pyroFeedback" class="pyro-feedback">
+                  Select the colour matching the glowing Amber filament.
+                </p>
+
+                <div class="panel-actions">
+                  <button type="button" id="btnClosePyro" class="menu-btn">
+                    CLOSE
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Level 1 Victory Modal -->
+            <div id="levelVictoryModal" class="game-modal" aria-hidden="true">
+              <div class="panel-card panel-card--compact">
+                <p class="panel-kicker">LEVEL COMPLETE</p>
+                <h2 class="panel-title">LEVEL 01 — THE FIRST SPARK</h2>
+                <div class="menu-rule" aria-hidden="true"></div>
+                <p class="panel-copy">
+                  You mastered movement, calibrated the Pyrometer filament, stabilized
+                  the kiln, and protected the Fragile Core. The studio's first spark
+                  burns bright!
+                </p>
+                <div class="panel-actions victory-actions">
+                  <button type="button" id="btnVictoryContinue" class="menu-btn menu-btn--primary">
+                    CONTINUE
+                  </button>
+                  <button type="button" id="btnVictoryReplay" class="menu-btn">
+                    REPLAY LEVEL
+                  </button>
+                </div>
               </div>
             </div>
           </section>

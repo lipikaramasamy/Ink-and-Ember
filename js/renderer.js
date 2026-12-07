@@ -24,6 +24,14 @@
 
     if (
       opts.showPlayer &&
+      opts.level &&
+      typeof opts.level.render === "function"
+    ) {
+      opts.level.render(ctx, opts.vfxEnabled !== false);
+    }
+
+    if (
+      opts.showPlayer &&
       opts.player &&
       app.Player &&
       typeof app.Player.draw === "function"
