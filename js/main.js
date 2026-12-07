@@ -15,6 +15,7 @@
     let level3 = null;
     let level4 = null;
     let level5 = null;
+    let level6 = null;
     let activeLevelId = 1;
     let wasGameActive = false;
 
@@ -35,6 +36,9 @@
     let rafId = 0;
 
     function getActiveLevel() {
+      if (activeLevelId === 6) {
+        return level6;
+      }
       if (activeLevelId === 5) {
         return level5;
       }
@@ -48,7 +52,7 @@
     }
 
     function selectActiveLevel(levelId) {
-      activeLevelId = [1, 2, 3, 4, 5].includes(levelId) ? levelId : 1;
+      activeLevelId = [1, 2, 3, 4, 5, 6].includes(levelId) ? levelId : 1;
       if (level1 && typeof level1.setActive === "function") {
         level1.setActive(activeLevelId === 1);
       }
@@ -63,6 +67,9 @@
       }
       if (level5 && typeof level5.setActive === "function") {
         level5.setActive(activeLevelId === 5);
+      }
+      if (level6 && typeof level6.setActive === "function") {
+        level6.setActive(activeLevelId === 6);
       }
     }
 
@@ -314,6 +321,15 @@
             input.reset();
           }
           renderFrame();
+        } else if (activeLevelId === 5) {
+          selectActiveLevel(6);
+          if (level6) {
+            level6.reset(player);
+          }
+          if (input) {
+            input.reset();
+          }
+          renderFrame();
         } else if (menuController && menuController.navigateTo) {
           menuController.navigateTo("levels");
         }
@@ -339,6 +355,9 @@
     }
     if (app.Level5 && typeof app.Level5.create === "function") {
       level5 = app.Level5.create(sharedCallbacks);
+    }
+    if (app.Level6 && typeof app.Level6.create === "function") {
+      level6 = app.Level6.create(sharedCallbacks);
     }
     selectActiveLevel(1);
 
