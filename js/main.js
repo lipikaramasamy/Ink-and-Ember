@@ -12,6 +12,7 @@
     let menuController = null;
     let level1 = null;
     let level2 = null;
+    let level3 = null;
     let activeLevelId = 1;
     let wasGameActive = false;
 
@@ -32,16 +33,22 @@
     let rafId = 0;
 
     function getActiveLevel() {
+      if (activeLevelId === 3) {
+        return level3;
+      }
       return activeLevelId === 2 ? level2 : level1;
     }
 
     function selectActiveLevel(levelId) {
-      activeLevelId = levelId === 2 ? 2 : 1;
+      activeLevelId = levelId === 3 ? 3 : levelId === 2 ? 2 : 1;
       if (level1 && typeof level1.setActive === "function") {
         level1.setActive(activeLevelId === 1);
       }
       if (level2 && typeof level2.setActive === "function") {
         level2.setActive(activeLevelId === 2);
+      }
+      if (level3 && typeof level3.setActive === "function") {
+        level3.setActive(activeLevelId === 3);
       }
     }
 
@@ -134,14 +141,14 @@
           axis: 0,
           jumpPressed: false,
           dashPressed: false,
-          allowDash: activeLevelId === 2
+          allowDash: activeLevelId >= 2
         };
         if (isGameScreenActive() && !modalBlocking && input) {
           controls = {
             axis: input.getHorizontalAxis(),
             jumpPressed: input.consumeJumpPressed(),
             dashPressed: input.consumeDashPressed(),
-            allowDash: activeLevelId === 2
+            allowDash: activeLevelId >= 2
           };
         } else if (input) {
           input.consumeJumpPressed();
@@ -234,6 +241,15 @@
             input.reset();
           }
           renderFrame();
+        } else if (activeLevelId === 2) {
+          selectActiveLevel(3);
+          if (level3) {
+            level3.reset(player);
+          }
+          if (input) {
+            input.reset();
+          }
+          renderFrame();
         } else if (menuController && menuController.navigateTo) {
           menuController.navigateTo("levels");
         }
@@ -250,6 +266,9 @@
     }
     if (app.Level2 && typeof app.Level2.create === "function") {
       level2 = app.Level2.create(sharedCallbacks);
+    }
+    if (app.Level3 && typeof app.Level3.create === "function") {
+      level3 = app.Level3.create(sharedCallbacks);
     }
     selectActiveLevel(1);
 

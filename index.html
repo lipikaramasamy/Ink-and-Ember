@@ -12,6 +12,7 @@
   <script src="js/player.js" defer></script>
   <script src="js/level1.js" defer></script>
   <script src="js/level2.js" defer></script>
+  <script src="js/level3.js" defer></script>
   <script src="js/renderer.js" defer></script>
   <script src="js/navigation.js" defer></script>
   <script src="js/menu.js" defer></script>
@@ -108,14 +109,23 @@
                 </div>
 
                 <div class="pyro-color-group" role="group" aria-label="Select filament colour">
-                  <button type="button" class="color-btn" data-pyro-color="cobalt">
+                  <button type="button" class="color-btn" data-pyro-set="12" data-pyro-color="cobalt">
                     <span class="swatch swatch--cobalt"></span> Cobalt
                   </button>
-                  <button type="button" class="color-btn" data-pyro-color="amber">
+                  <button type="button" class="color-btn" data-pyro-set="12" data-pyro-color="amber">
                     <span class="swatch swatch--amber"></span> Amber
                   </button>
-                  <button type="button" class="color-btn" data-pyro-color="crimson">
+                  <button type="button" class="color-btn" data-pyro-set="12" data-pyro-color="crimson">
                     <span class="swatch swatch--crimson"></span> Crimson
+                  </button>
+                  <button type="button" class="color-btn" data-pyro-set="3" data-pyro-color="red">
+                    <span class="swatch swatch--red"></span> Red
+                  </button>
+                  <button type="button" class="color-btn" data-pyro-set="3" data-pyro-color="blue">
+                    <span class="swatch swatch--blue"></span> Blue
+                  </button>
+                  <button type="button" class="color-btn" data-pyro-set="3" data-pyro-color="yellow">
+                    <span class="swatch swatch--yellow"></span> Yellow
                   </button>
                 </div>
 
@@ -125,7 +135,7 @@
                     <strong id="pyroTempValue">82°</strong>
                   </div>
                   <div class="temp-track">
-                    <div class="temp-safe-zone" title="Safe Zone: 42°–68°"></div>
+                    <div id="pyroTempSafeZone" class="temp-safe-zone" title="Safe Zone"></div>
                     <div id="pyroTempFill" class="temp-fill"></div>
                   </div>
                   <div class="temp-controls">

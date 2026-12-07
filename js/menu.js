@@ -10,7 +10,7 @@
   const PLANNED_LEVELS = [
     { id: 1, title: "The First Spark", unlocked: true, completed: false },
     { id: 2, title: "Ink Pressure", unlocked: false, completed: false },
-    { id: 3, title: "Dual Filaments", unlocked: false, completed: false },
+    { id: 3, title: "The Colour Forge", unlocked: false, completed: false },
     { id: 4, title: "The Draftsman's Draft", unlocked: false, completed: false },
     { id: 5, title: "Tempered Vellum", unlocked: false, completed: false },
     { id: 6, title: "Kiln Flue", unlocked: false, completed: false },
@@ -250,8 +250,8 @@
       const target = PLANNED_LEVELS.find((l) => l.id === levelId && l.unlocked);
       if (target) {
         target.completed = true;
-        if (levelId === 1 && PLANNED_LEVELS[1]) {
-          PLANNED_LEVELS[1].unlocked = true;
+        if (levelId >= 1 && levelId <= 3 && PLANNED_LEVELS[levelId]) {
+          PLANNED_LEVELS[levelId].unlocked = true;
         }
         renderLevels();
       }

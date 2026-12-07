@@ -768,3 +768,19 @@ body {
 .battery-warning.is-visible {
   display: inline-block;
 }
+
+.swatch--red { background: #d94438; }
+.swatch--blue { background: #3b7dd8; }
+.swatch--yellow { background: #e8b931; }
+
+[data-pyro-set="3"] {
+  display: none;
+}
+
+.is-level3-colors [data-pyro-set="12"] {
+  display: none;
+}
+
+.is-level3-colors [data-pyro-set="3"] {
+  display: inline-flex;
+}
