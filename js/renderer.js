@@ -16,7 +16,14 @@
    */
   function renderScene(ctx, width, height, options) {
     const opts = options || {};
+    const shakeX = opts.shakeX || 0;
+    const shakeY = opts.shakeY || 0;
+
     ctx.clearRect(0, 0, width, height);
+    ctx.save();
+    if (shakeX !== 0 || shakeY !== 0) {
+      ctx.translate(shakeX, shakeY);
+    }
 
     if (app.Environment && typeof app.Environment.render === "function") {
       app.Environment.render(ctx, width, height, opts);
@@ -40,6 +47,8 @@
         vfxEnabled: opts.vfxEnabled !== false
       });
     }
+
+    ctx.restore();
   }
 
   app.Renderer = {

@@ -14,6 +14,7 @@
     let level2 = null;
     let level3 = null;
     let level4 = null;
+    let level5 = null;
     let activeLevelId = 1;
     let wasGameActive = false;
 
@@ -34,6 +35,9 @@
     let rafId = 0;
 
     function getActiveLevel() {
+      if (activeLevelId === 5) {
+        return level5;
+      }
       if (activeLevelId === 4) {
         return level4;
       }
@@ -44,7 +48,7 @@
     }
 
     function selectActiveLevel(levelId) {
-      activeLevelId = [1, 2, 3, 4].includes(levelId) ? levelId : 1;
+      activeLevelId = [1, 2, 3, 4, 5].includes(levelId) ? levelId : 1;
       if (level1 && typeof level1.setActive === "function") {
         level1.setActive(activeLevelId === 1);
       }
@@ -56,6 +60,9 @@
       }
       if (level4 && typeof level4.setActive === "function") {
         level4.setActive(activeLevelId === 4);
+      }
+      if (level5 && typeof level5.setActive === "function") {
+        level5.setActive(activeLevelId === 5);
       }
     }
 
@@ -97,6 +104,14 @@
         return;
       }
       const gameActive = isGameScreenActive();
+      const activeLevel = getActiveLevel();
+      const shake =
+        gameActive &&
+        activeLevel &&
+        typeof activeLevel.getCameraShake === "function"
+          ? activeLevel.getCameraShake()
+          : { x: 0, y: 0 };
+
       app.Renderer.renderScene(
         surface.ctx,
         surface.logicalWidth,
@@ -104,9 +119,11 @@
         {
           time: elapsedTime,
           cameraX: 0,
+          shakeX: shake.x,
+          shakeY: shake.y,
           vfxEnabled: isVfxEnabled(),
           platforms: getActivePlatforms(),
-          level: getActiveLevel(),
+          level: activeLevel,
           player,
           showPlayer: gameActive
         }
@@ -273,6 +290,15 @@
             input.reset();
           }
           renderFrame();
+        } else if (activeLevelId === 4) {
+          selectActiveLevel(5);
+          if (level5) {
+            level5.reset(player);
+          }
+          if (input) {
+            input.reset();
+          }
+          renderFrame();
         } else if (menuController && menuController.navigateTo) {
           menuController.navigateTo("levels");
         }
@@ -295,6 +321,9 @@
     }
     if (app.Level4 && typeof app.Level4.create === "function") {
       level4 = app.Level4.create(sharedCallbacks);
+    }
+    if (app.Level5 && typeof app.Level5.create === "function") {
+      level5 = app.Level5.create(sharedCallbacks);
     }
     selectActiveLevel(1);
 
