@@ -2,7 +2,7 @@
  * INK & EMBER — Application Entry Point
  *
  * Coordinates canvas initialization, responsive resizing,
- * delta-time environmental animation loop, and interactive main menu setup.
+ * delta-time animation loop, player character rendering, and menu setup.
  */
 (function (app) {
   "use strict";
@@ -10,6 +10,10 @@
   function init() {
     let surface = null;
     let menuController = null;
+    let player =
+      app.Player && typeof app.Player.create === "function"
+        ? app.Player.create(145, 532)
+        : null;
     let lastTimestamp = 0;
     let elapsedTime = 0;
     let rafId = 0;
@@ -32,7 +36,7 @@
     }
 
     function shouldAnimate() {
-      return !document.hidden && isVfxEnabled() && isGameScreenActive();
+      return !document.hidden && isGameScreenActive();
     }
 
     function renderFrame() {
@@ -46,7 +50,9 @@
         {
           time: elapsedTime,
           cameraX: 0,
-          vfxEnabled: isVfxEnabled()
+          vfxEnabled: isVfxEnabled(),
+          player,
+          showPlayer: isGameScreenActive()
         }
       );
     }
@@ -73,17 +79,23 @@
       const dt = Math.min((timestamp - lastTimestamp) / 1000, 0.05);
       lastTimestamp = timestamp;
 
-      elapsedTime += dt;
-      if (
-        surface &&
-        app.Environment &&
-        typeof app.Environment.updateParticles === "function"
-      ) {
-        app.Environment.updateParticles(
-          dt,
-          surface.logicalWidth,
-          surface.logicalHeight
-        );
+      if (player && app.Player && typeof app.Player.update === "function") {
+        app.Player.update(player, dt);
+      }
+
+      if (isVfxEnabled()) {
+        elapsedTime += dt;
+        if (
+          surface &&
+          app.Environment &&
+          typeof app.Environment.updateParticles === "function"
+        ) {
+          app.Environment.updateParticles(
+            dt,
+            surface.logicalWidth,
+            surface.logicalHeight
+          );
+        }
       }
 
       renderFrame();

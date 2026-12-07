@@ -1,0 +1,282 @@
+/**
+ * INK & EMBER — Animated Ink & Ember Player Character
+ *
+ * Provides reusable character creation, delta-time pose interpolation
+ * (idle, walk, jump, fall), and crisp Canvas 2D rendering.
+ */
+(function (app) {
+  "use strict";
+
+  const VALID_STATES = ["idle", "walk", "jump", "fall"];
+
+  function lerp(a, b, t) {
+    return a + (b - a) * t;
+  }
+
+  /**
+   * Create a player character visual & animation state object.
+   * @param {number} x Ground-contact X coordinate
+   * @param {number} y Ground-contact Y coordinate
+   */
+  function createPlayer(x, y) {
+    return {
+      x: x || 145,
+      y: y || 532,
+      facing: 1,
+      state: "idle",
+      animTime: 0,
+      pose: {
+        bodyY: 0,
+        lean: 0,
+        squashX: 1,
+        squashY: 1,
+        leftLeg: 0,
+        rightLeg: 0,
+        leftArm: 0.12,
+        rightArm: -0.12,
+        cloakAngle: 0
+      }
+    };
+  }
+
+  /**
+   * Switch animation state cleanly (poses blend smoothly via update).
+   * @param {object} player
+   * @param {"idle"|"walk"|"jump"|"fall"} nextState
+   */
+  function setState(player, nextState) {
+    if (!player || !VALID_STATES.includes(nextState)) {
+      return;
+    }
+    player.state = nextState;
+  }
+
+  /**
+   * Compute target joint angles and body offsets for a given animation state.
+   */
+  function getTargetPose(state, t) {
+    switch (state) {
+      case "walk": {
+        const stride = Math.sin(t * 8.5);
+        const bounce = Math.abs(Math.cos(t * 8.5)) * -3.5;
+        return {
+          bodyY: bounce,
+          lean: 0.14,
+          squashX: 1,
+          squashY: 1,
+          leftLeg: stride * 0.58,
+          rightLeg: -stride * 0.58,
+          leftArm: -stride * 0.52,
+          rightArm: stride * 0.52,
+          cloakAngle: -0.22 + Math.sin(t * 8.5) * 0.08
+        };
+      }
+      case "jump":
+        return {
+          bodyY: -4,
+          lean: 0.08,
+          squashX: 0.94,
+          squashY: 1.08,
+          leftLeg: -0.35,
+          rightLeg: 0.48,
+          leftArm: -0.95,
+          rightArm: -0.65,
+          cloakAngle: -0.45
+        };
+      case "fall":
+        return {
+          bodyY: 2,
+          lean: -0.05,
+          squashX: 0.96,
+          squashY: 1.05,
+          leftLeg: 0.25,
+          rightLeg: -0.22,
+          leftArm: -1.35,
+          rightArm: -1.15,
+          cloakAngle: 0.42
+        };
+      case "idle":
+      default: {
+        const breath = Math.sin(t * 2.6);
+        const sway = Math.sin(t * 1.5);
+        return {
+          bodyY: breath * 1.6,
+          lean: sway * 0.025,
+          squashX: 1 - breath * 0.015,
+          squashY: 1 + breath * 0.02,
+          leftLeg: 0.04,
+          rightLeg: -0.04,
+          leftArm: 0.14 + sway * 0.05,
+          rightArm: -0.14 - sway * 0.05,
+          cloakAngle: -0.06 + sway * 0.06
+        };
+      }
+    }
+  }
+
+  /**
+   * Advance animation clock and smoothly blend current pose toward target pose.
+   * @param {object} player
+   * @param {number} dt Seconds since last frame
+   */
+  function updatePlayer(player, dt) {
+    if (!player) {
+      return;
+    }
+    const step = Math.min(dt, 0.05);
+    player.animTime += step;
+
+    const target = getTargetPose(player.state, player.animTime);
+    const blend = 1 - Math.exp(-12 * step);
+
+    for (const key of Object.keys(player.pose)) {
+      player.pose[key] = lerp(player.pose[key], target[key], blend);
+    }
+  }
+
+  /**
+   * Draw a single articulated ink limb from its pivot.
+   */
+  function drawLimb(ctx, x, y, angle, length, width, color) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(angle);
+    ctx.strokeStyle = color;
+    ctx.lineWidth = width;
+    ctx.lineCap = "round";
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.lineTo(0, length);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  /**
+   * Render the ink-and-ember player character at its current position and pose.
+   * @param {CanvasRenderingContext2D} ctx
+   * @param {object} player
+   * @param {{ vfxEnabled?: boolean }} options
+   */
+  function drawPlayer(ctx, player, options) {
+    if (!player) {
+      return;
+    }
+    const vfxEnabled = !options || options.vfxEnabled !== false;
+    const p = player.pose;
+    const t = player.animTime;
+
+    ctx.save();
+    ctx.translate(player.x, player.y);
+
+    // Subtle ground contact shadow on the stone floor
+    ctx.fillStyle = "rgba(28, 22, 18, 0.24)";
+    ctx.beginPath();
+    ctx.ellipse(0, 0, 14, 4, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Flip for facing direction & apply breathing/pose transform
+    ctx.scale(player.facing * p.squashX, p.squashY);
+    ctx.translate(0, p.bodyY);
+    ctx.rotate(p.lean);
+
+    // Warm ember aura behind the character
+    if (vfxEnabled) {
+      const auraPulse = 0.85 + Math.sin(t * 4) * 0.15;
+      const aura = ctx.createRadialGradient(0, -28, 4, 0, -28, 34);
+      aura.addColorStop(0, `rgba(232, 114, 38, ${0.26 * auraPulse})`);
+      aura.addColorStop(0.6, `rgba(217, 107, 39, ${0.09 * auraPulse})`);
+      aura.addColorStop(1, "rgba(217, 107, 39, 0)");
+      ctx.fillStyle = aura;
+      ctx.beginPath();
+      ctx.arc(0, -28, 34, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Back arm & back leg
+    drawLimb(ctx, -3, -30, p.leftArm, 15, 4.2, "#1c1612");
+    drawLimb(ctx, -4, -15, p.leftLeg, 14, 5, "#1c1612");
+
+    // Flowing ink-and-ember scarf / cloak tail
+    ctx.save();
+    ctx.translate(-5, -32);
+    ctx.rotate(p.cloakAngle);
+    ctx.fillStyle = "#2f1f14";
+    ctx.strokeStyle = "#1c1612";
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.quadraticCurveTo(-14, 6, -18, 18);
+    ctx.quadraticCurveTo(-8, 14, 2, 8);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
+
+    // Front leg
+    drawLimb(ctx, 4, -15, p.rightLeg, 14, 5, "#261a11");
+
+    // Torso tunic (dark ink cloak with antique gold collar)
+    ctx.fillStyle = "#241911";
+    ctx.strokeStyle = "#140e0a";
+    ctx.lineWidth = 1.8;
+    ctx.beginPath();
+    ctx.moveTo(-9, -34);
+    ctx.lineTo(9, -34);
+    ctx.lineTo(11, -14);
+    ctx.lineTo(-11, -14);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Glowing ember core sigil on chest
+    const coreGlow = 0.8 + Math.sin(t * 4.5) * 0.2;
+    ctx.fillStyle = `rgba(245, 145, 58, ${coreGlow})`;
+    ctx.beginPath();
+    ctx.arc(2, -24, 3.2, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Antique gold collar trim
+    ctx.strokeStyle = "#c49a52";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(-8, -34);
+    ctx.lineTo(8, -34);
+    ctx.stroke();
+
+    // Head & pointed ink hood
+    ctx.fillStyle = "#1c1612";
+    ctx.strokeStyle = "#120d0a";
+    ctx.lineWidth = 1.8;
+    ctx.beginPath();
+    ctx.arc(0, -43, 10.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    // Subtle pointed hood tip
+    ctx.beginPath();
+    ctx.moveTo(-7, -49);
+    ctx.quadraticCurveTo(-11, -57, -2, -55);
+    ctx.lineTo(5, -51);
+    ctx.closePath();
+    ctx.fill();
+
+    // Glowing ember eyes
+    ctx.fillStyle = "#ffbe5c";
+    ctx.beginPath();
+    ctx.ellipse(3.5, -43, 2.1, 2.6, 0, 0, Math.PI * 2);
+    ctx.ellipse(8.2, -43, 1.6, 2.3, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Front arm
+    drawLimb(ctx, 4, -30, p.rightArm, 15, 4.4, "#2c1e14");
+
+    ctx.restore();
+  }
+
+  app.Player = {
+    create: createPlayer,
+    setState,
+    update: updatePlayer,
+    draw: drawPlayer
+  };
+})((window.InkAndEmber = window.InkAndEmber || {}));
