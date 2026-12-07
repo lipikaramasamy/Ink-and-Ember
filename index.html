@@ -8,6 +8,7 @@
   <script src="js/canvas.js" defer></script>
   <script src="js/environment.js" defer></script>
   <script src="js/renderer.js" defer></script>
+  <script src="js/menu.js" defer></script>
   <script src="js/main.js" defer></script>
 </head>
 <body>
@@ -18,9 +19,144 @@
     </header>
 
     <section class="canvas-frame" aria-label="Game viewport">
-      <canvas id="gameCanvas" width="1000" height="600">
-        Your browser does not support the HTML5 Canvas element.
-      </canvas>
+      <div class="viewport-stage">
+        <canvas id="gameCanvas" width="1000" height="600">
+          Your browser does not support the HTML5 Canvas element.
+        </canvas>
+
+        <div id="uiOverlay" class="ui-overlay">
+          <!-- Main Menu -->
+          <section class="menu-screen is-active" data-screen="menu" aria-label="Main menu">
+            <div class="menu-emblem">
+              <h2 class="menu-title">INK &amp; EMBER</h2>
+              <p class="menu-subtitle">A Journey Through Ink and Fire</p>
+              <div class="menu-rule" aria-hidden="true"></div>
+            </div>
+
+            <nav class="menu-nav" aria-label="Primary navigation">
+              <button type="button" id="btnPlayGame" class="menu-btn menu-btn--primary">
+                PLAY GAME
+              </button>
+              <button type="button" id="btnSelectLevel" class="menu-btn">
+                SELECT LEVEL
+              </button>
+              <button type="button" id="btnHowToPlay" class="menu-btn">
+                HOW TO PLAY
+              </button>
+              <button type="button" id="btnSettings" class="menu-btn">
+                SETTINGS
+              </button>
+              <button type="button" id="btnSoundToggle" class="menu-btn menu-btn--sound" aria-pressed="true">
+                SOUND: ON
+              </button>
+            </nav>
+          </section>
+
+          <!-- Level 1 Introduction Screen -->
+          <section class="menu-screen" data-screen="game" aria-label="Level 1 introduction" aria-hidden="true">
+            <div class="panel-card panel-card--compact">
+              <p class="panel-kicker">CHAPTER I</p>
+              <h2 class="panel-title">The Apprentice's Margin</h2>
+              <div class="menu-rule" aria-hidden="true"></div>
+              <p class="panel-copy">
+                Step onto the illuminated vellum of the outer studio. Here, fresh ink
+                dries slowly beside the cooling hearth—a quiet threshold before the
+                pyrometer trials begin.
+              </p>
+              <p class="panel-note">
+                Level 1 gameplay and movement will be introduced in the upcoming phases.
+              </p>
+              <div class="panel-actions">
+                <button type="button" class="menu-btn menu-btn--primary" data-action="back-menu">
+                  RETURN TO MENU
+                </button>
+              </div>
+            </div>
+          </section>
+
+          <!-- Select Level Panel -->
+          <section class="menu-screen" data-screen="levels" aria-label="Select level" aria-hidden="true">
+            <div class="panel-card panel-card--wide">
+              <h2 class="panel-title">SELECT LEVEL</h2>
+              <div class="menu-rule" aria-hidden="true"></div>
+              <div id="levelGrid" class="level-grid"></div>
+              <div class="panel-actions">
+                <button type="button" class="menu-btn" data-action="back-menu">
+                  BACK
+                </button>
+              </div>
+            </div>
+          </section>
+
+          <!-- How To Play Panel -->
+          <section class="menu-screen" data-screen="howto" aria-label="How to play" aria-hidden="true">
+            <div class="panel-card panel-card--compact">
+              <h2 class="panel-title">HOW TO PLAY</h2>
+              <div class="menu-rule" aria-hidden="true"></div>
+              <ul class="controls-list">
+                <li>
+                  <span class="key-badge">A / D</span> or <span class="key-badge">Left / Right</span>
+                  <span class="control-desc">Move</span>
+                </li>
+                <li>
+                  <span class="key-badge">Space</span>
+                  <span class="control-desc">Jump</span>
+                </li>
+                <li>
+                  <span class="key-badge">Shift</span>
+                  <span class="control-desc">Dash</span>
+                </li>
+                <li>
+                  <span class="key-badge">Mouse</span>
+                  <span class="control-desc">Pyrometer interaction</span>
+                </li>
+                <li>
+                  <span class="key-badge">ESC</span>
+                  <span class="control-desc">Pause</span>
+                </li>
+              </ul>
+              <div class="panel-actions">
+                <button type="button" class="menu-btn" data-action="back-menu">
+                  BACK
+                </button>
+              </div>
+            </div>
+          </section>
+
+          <!-- Settings Panel -->
+          <section class="menu-screen" data-screen="settings" aria-label="Settings" aria-hidden="true">
+            <div class="panel-card panel-card--compact">
+              <h2 class="panel-title">SETTINGS</h2>
+              <div class="menu-rule" aria-hidden="true"></div>
+              <div class="settings-list">
+                <div class="setting-row">
+                  <span class="setting-label">Music</span>
+                  <button type="button" id="toggleMusic" class="toggle-btn is-on" aria-pressed="true">
+                    ON
+                  </button>
+                </div>
+                <div class="setting-row">
+                  <span class="setting-label">Sound Effects</span>
+                  <button type="button" id="toggleSfx" class="toggle-btn is-on" aria-pressed="true">
+                    ON
+                  </button>
+                </div>
+                <div class="setting-row">
+                  <span class="setting-label">Visual Effects</span>
+                  <button type="button" id="toggleVfx" class="toggle-btn is-on" aria-pressed="true">
+                    ON
+                  </button>
+                </div>
+              </div>
+              <div class="panel-actions">
+                <button type="button" class="menu-btn" data-action="back-menu">
+                  BACK
+                </button>
+              </div>
+            </div>
+          </section>
+        </div>
+      </div>
     </section>
   </main>
 </body>

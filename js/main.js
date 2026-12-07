@@ -1,7 +1,8 @@
 /**
  * INK & EMBER — Application Entry Point
  *
- * Coordinates canvas initialization, responsive resizing, and rendering.
+ * Coordinates canvas initialization, responsive resizing,
+ * environment rendering, and interactive main menu setup.
  */
 (function (app) {
   "use strict";
@@ -23,6 +24,12 @@
     surface = app.CanvasManager.create("gameCanvas", render);
     if (surface) {
       render();
+    }
+
+    if (app.Menu && typeof app.Menu.create === "function") {
+      app.Menu.create(() => {
+        render();
+      });
     }
   }
 
