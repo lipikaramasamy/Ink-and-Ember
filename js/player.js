@@ -15,6 +15,15 @@
     minX: 44,
     maxX: 956
   };
+  const PHYSICS = {
+    gravity: 1680,
+    maxFallSpeed: 760,
+    jumpVelocity: -575,
+    coyoteTime: 0.11,
+    jumpBufferTime: 0.12,
+    groundY: 532,
+    minY: 84
+  };
 
   function lerp(a, b, t) {
     return a + (b - a) * t;
@@ -35,8 +44,12 @@
   function createPlayer(x, y) {
     return {
       x: x || 145,
-      y: y || 532,
+      y: y || PHYSICS.groundY,
       vx: 0,
+      vy: 0,
+      grounded: true,
+      coyoteTimer: 0,
+      jumpBufferTimer: 0,
       facing: 1,
       state: "idle",
       animTime: 0,
@@ -130,18 +143,28 @@
   }
 
   /**
-   * Advance horizontal movement, boundary clamping, and animation blending.
+   * Advance horizontal movement, jumping/gravity physics, boundary clamping,
+   * and animation blending.
    * @param {object} player
    * @param {number} dt Seconds since last frame
-   * @param {number} [inputAxis=0] -1 (left), 0 (idle), or 1 (right)
+   * @param {number|{ axis?: number, jumpPressed?: boolean }} [controls]
    */
-  function updatePlayer(player, dt, inputAxis) {
+  function updatePlayer(player, dt, controls) {
     if (!player) {
       return;
     }
     const step = Math.min(dt, 0.05);
-    const axis = inputAxis || 0;
+    const axis =
+      typeof controls === "number"
+        ? controls
+        : controls && typeof controls.axis === "number"
+          ? controls.axis
+          : 0;
+    const jumpPressed = Boolean(
+      controls && typeof controls === "object" && controls.jumpPressed
+    );
 
+    // Horizontal acceleration & deceleration (works both grounded and airborne)
     if (axis !== 0) {
       player.facing = axis > 0 ? 1 : -1;
       player.vx = moveToward(
@@ -167,7 +190,58 @@
       }
     }
 
-    player.state = Math.abs(player.vx) > 12 ? "walk" : "idle";
+    // Coyote time and jump buffering
+    if (player.grounded) {
+      player.coyoteTimer = PHYSICS.coyoteTime;
+    } else {
+      player.coyoteTimer = Math.max(0, player.coyoteTimer - step);
+    }
+
+    if (jumpPressed) {
+      player.jumpBufferTimer = PHYSICS.jumpBufferTime;
+    } else {
+      player.jumpBufferTimer = Math.max(0, player.jumpBufferTimer - step);
+    }
+
+    // Execute jump only when grounded or within coyote window
+    if (player.jumpBufferTimer > 0 && player.coyoteTimer > 0) {
+      player.vy = PHYSICS.jumpVelocity;
+      player.grounded = false;
+      player.coyoteTimer = 0;
+      player.jumpBufferTimer = 0;
+    }
+
+    // Gravity and vertical integration
+    player.vy = Math.min(
+      player.vy + PHYSICS.gravity * step,
+      PHYSICS.maxFallSpeed
+    );
+    player.y += player.vy * step;
+
+    // Temporary bottom safety boundary until platform collision is implemented
+    if (player.y >= PHYSICS.groundY) {
+      player.y = PHYSICS.groundY;
+      player.vy = 0;
+      player.grounded = true;
+    } else {
+      player.grounded = false;
+    }
+
+    // Top Canvas safety boundary
+    if (player.y < PHYSICS.minY) {
+      player.y = PHYSICS.minY;
+      if (player.vy < 0) {
+        player.vy = 0;
+      }
+    }
+
+    // Connect animation state to physics
+    if (!player.grounded) {
+      player.state = player.vy < 0 ? "jump" : "fall";
+    } else {
+      player.state = Math.abs(player.vx) > 12 ? "walk" : "idle";
+    }
+
     player.animTime += step;
 
     const target = getTargetPose(player.state, player.animTime);
@@ -212,11 +286,13 @@
     ctx.save();
     ctx.translate(player.x, player.y);
 
-    // Subtle ground contact shadow on the stone floor
-    ctx.fillStyle = "rgba(28, 22, 18, 0.24)";
-    ctx.beginPath();
-    ctx.ellipse(0, 0, 14, 4, 0, 0, Math.PI * 2);
-    ctx.fill();
+    // Subtle ground contact shadow when grounded
+    if (player.grounded) {
+      ctx.fillStyle = "rgba(28, 22, 18, 0.24)";
+      ctx.beginPath();
+      ctx.ellipse(0, 0, 14, 4, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
 
     // Flip for facing direction & apply breathing/pose transform
     ctx.scale(player.facing * p.squashX, p.squashY);

@@ -1,8 +1,8 @@
 /**
  * INK & EMBER — Keyboard Input Manager
  *
- * Tracks horizontal movement keys (A/D and Left/Right arrows)
- * and prevents stuck keys on window blur or screen changes.
+ * Tracks horizontal movement keys (A/D, Left/Right) and jump keys
+ * (Space, ArrowUp, W), preventing stuck keys on blur or screen changes.
  */
 (function (app) {
   "use strict";
@@ -10,8 +10,10 @@
   function createInputManager() {
     const keys = {
       left: false,
-      right: false
+      right: false,
+      jumpHeld: false
     };
+    let jumpPressedBuffered = false;
 
     function mapKey(event) {
       const key = event.key.toLowerCase();
@@ -21,19 +23,37 @@
       if (key === "d" || key === "arrowright") {
         return "right";
       }
+      if (key === " " || event.code === "Space" || key === "arrowup" || key === "w") {
+        return "jump";
+      }
       return null;
     }
 
     function handleKeyDown(event) {
       const action = mapKey(event);
-      if (action) {
+      if (!action) {
+        return;
+      }
+
+      if (action === "jump") {
+        if (!event.repeat && !keys.jumpHeld) {
+          jumpPressedBuffered = true;
+        }
+        keys.jumpHeld = true;
+      } else {
         keys[action] = true;
       }
     }
 
     function handleKeyUp(event) {
       const action = mapKey(event);
-      if (action) {
+      if (!action) {
+        return;
+      }
+
+      if (action === "jump") {
+        keys.jumpHeld = false;
+      } else {
         keys[action] = false;
       }
     }
@@ -41,10 +61,22 @@
     function reset() {
       keys.left = false;
       keys.right = false;
+      keys.jumpHeld = false;
+      jumpPressedBuffered = false;
     }
 
     function getHorizontalAxis() {
       return (keys.right ? 1 : 0) - (keys.left ? 1 : 0);
+    }
+
+    function consumeJumpPressed() {
+      const pressed = jumpPressedBuffered;
+      jumpPressedBuffered = false;
+      return pressed;
+    }
+
+    function isJumpHeld() {
+      return keys.jumpHeld;
     }
 
     window.addEventListener("keydown", handleKeyDown);
@@ -53,6 +85,8 @@
 
     return {
       getHorizontalAxis,
+      consumeJumpPressed,
+      isJumpHeld,
       reset
     };
   }

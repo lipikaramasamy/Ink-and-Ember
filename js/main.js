@@ -84,9 +84,14 @@
       lastTimestamp = timestamp;
 
       if (player && app.Player && typeof app.Player.update === "function") {
-        const axis =
-          isGameScreenActive() && input ? input.getHorizontalAxis() : 0;
-        app.Player.update(player, dt, axis);
+        const controls =
+          isGameScreenActive() && input
+            ? {
+                axis: input.getHorizontalAxis(),
+                jumpPressed: input.consumeJumpPressed()
+              }
+            : { axis: 0, jumpPressed: false };
+        app.Player.update(player, dt, controls);
       }
 
       if (isVfxEnabled()) {
@@ -109,7 +114,14 @@
     }
 
     function syncAnimationState() {
-      if (!isGameScreenActive() && input) {
+      if (isGameScreenActive()) {
+        if (
+          document.activeElement &&
+          typeof document.activeElement.blur === "function"
+        ) {
+          document.activeElement.blur();
+        }
+      } else if (input) {
         input.reset();
       }
       renderFrame();
