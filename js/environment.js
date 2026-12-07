@@ -1,16 +1,25 @@
 /**
- * INK & EMBER — Ancient Parchment Studio Environment
+ * INK & EMBER — Layered Parchment Studio Game Environment
  *
- * Renders a layered, high-craft manuscript environment in 1000x600
- * logical coordinates while keeping the central playable area clean.
+ * Renders the 2D ancient parchment studio world in 1000x600 logical
+ * coordinates with separated background layers, parallax-ready offsets,
+ * animated ember particles, and warm kiln/lantern lighting.
  */
 (function (app) {
   "use strict";
 
+  const PARALLAX = {
+    far: 0.15,
+    mid: 0.45,
+    fore: 1.0
+  };
+
   let cachedGrainPattern = null;
+  const embers = [];
+  let particlesInitialized = false;
 
   /**
-   * Deterministic pseudo-random generator for consistent parchment details.
+   * Deterministic pseudo-random generator for consistent studio textures.
    * @param {number} initialSeed
    * @returns {() => number}
    */
@@ -23,7 +32,7 @@
   }
 
   /**
-   * Layer 1: Subtle paper grain and fine vellum fibres (cached pattern).
+   * Cached offscreen vellum grain & fibre pattern.
    * @param {CanvasRenderingContext2D} ctx
    * @returns {CanvasPattern|null}
    */
@@ -43,28 +52,26 @@
 
     const rand = createRng(4099);
 
-    // Fine mineral specks
-    for (let i = 0; i < 650; i++) {
+    for (let i = 0; i < 600; i++) {
       const x = rand() * size;
       const y = rand() * size;
       const r = 0.5 + rand() * 1.1;
       tCtx.fillStyle =
         rand() > 0.42
           ? "rgba(74, 50, 34, 0.045)"
-          : "rgba(255, 249, 236, 0.065)";
+          : "rgba(255, 249, 236, 0.06)";
       tCtx.fillRect(x, y, r, r);
     }
 
-    // Subtle laid-paper fibres
     tCtx.lineWidth = 0.7;
-    for (let i = 0; i < 28; i++) {
+    for (let i = 0; i < 24; i++) {
       const x = rand() * size;
       const y = rand() * size;
-      const len = 8 + rand() * 18;
+      const len = 8 + rand() * 16;
       const angle = rand() * Math.PI * 2;
       tCtx.strokeStyle =
         rand() > 0.5
-          ? "rgba(74, 50, 34, 0.035)"
+          ? "rgba(74, 50, 34, 0.032)"
           : "rgba(196, 154, 82, 0.04)";
       tCtx.beginPath();
       tCtx.moveTo(x, y);
@@ -77,125 +84,405 @@
   }
 
   /**
-   * Layer 1 & 2: Warm beige base gradient, natural parchment variations, and grain.
-   * @param {CanvasRenderingContext2D} ctx
+   * Initialize the reusable pool of glowing orange ember particles.
+   */
+  function initParticles(width, height) {
+    if (particlesInitialized) {
+      return;
+    }
+    particlesInitialized = true;
+
+    const rand = createRng(9187);
+    const count = 26;
+    for (let i = 0; i < count; i++) {
+      embers.push({
+        x: 60 + rand() * (width - 120),
+        y: 90 + rand() * (height - 150),
+        vx: (rand() - 0.5) * 14,
+        vy: -(12 + rand() * 20),
+        radius: 1.3 + rand() * 2.1,
+        alpha: 0.35 + rand() * 0.55,
+        phase: rand() * Math.PI * 2,
+        driftSpeed: 1.2 + rand() * 1.8
+      });
+    }
+  }
+
+  /**
+   * Update ember particle positions and subtle horizontal sway.
+   * @param {number} dt Seconds since last frame
    * @param {number} width
    * @param {number} height
    */
-  function drawParchmentBase(ctx, width, height) {
-    // Base warm beige parchment gradient
+  function updateParticles(dt, width, height) {
+    initParticles(width, height);
+    const step = Math.min(dt, 0.05);
+
+    for (const p of embers) {
+      p.phase += step * p.driftSpeed;
+      p.x += (p.vx + Math.sin(p.phase) * 10) * step;
+      p.y += p.vy * step;
+
+      if (p.y < 36) {
+        p.y = height - 72;
+        p.x = 70 + ((p.x * 1.37) % (width - 140));
+      }
+      if (p.x < 36) {
+        p.x = width - 44;
+      } else if (p.x > width - 36) {
+        p.x = 44;
+      }
+    }
+  }
+
+  /**
+   * Layer 1: Far Background — Layered parchment walls, alcoves, and vellum grain.
+   */
+  function renderFarBackground(ctx, width, height, cameraX) {
+    ctx.save();
+
+    // Base warm parchment wall gradient
     const baseGrad = ctx.createRadialGradient(
       width * 0.5,
-      height * 0.45,
-      90,
+      height * 0.42,
+      80,
       width * 0.5,
       height * 0.5,
-      660
+      670
     );
     baseGrad.addColorStop(0, "#f5ebd6");
-    baseGrad.addColorStop(0.55, "#ead8b6");
-    baseGrad.addColorStop(0.85, "#d8be94");
-    baseGrad.addColorStop(1, "#c4a373");
-
+    baseGrad.addColorStop(0.55, "#ead7b4");
+    baseGrad.addColorStop(0.86, "#d5ba8e");
+    baseGrad.addColorStop(1, "#be9c6b");
     ctx.fillStyle = baseGrad;
     ctx.fillRect(0, 0, width, height);
 
-    // Natural parchment tonal variations (kept soft and organic)
-    const blotches = [
-      { x: 140, y: 110, r: 190, color: "rgba(166, 124, 55, 0.08)" },
-      { x: 860, y: 120, r: 210, color: "rgba(74, 50, 34, 0.06)" },
-      { x: 180, y: 490, r: 220, color: "rgba(166, 124, 55, 0.07)" },
-      { x: 840, y: 480, r: 200, color: "rgba(74, 50, 34, 0.065)" },
-      { x: 520, y: 80, r: 240, color: "rgba(217, 107, 39, 0.04)" }
-    ];
+    // Apply far parallax offset for distant wall panels & arches
+    ctx.translate(-(cameraX || 0) * PARALLAX.far, 0);
 
-    for (const b of blotches) {
-      const grad = ctx.createRadialGradient(b.x, b.y, 10, b.x, b.y, b.r);
-      grad.addColorStop(0, b.color);
-      grad.addColorStop(1, "rgba(216, 190, 148, 0)");
-      ctx.fillStyle = grad;
+    // Layered parchment wall panels with vertical seams
+    const panelWidth = 250;
+    ctx.strokeStyle = "rgba(74, 50, 34, 0.12)";
+    ctx.lineWidth = 1.5;
+    for (let x = panelWidth; x < width; x += panelWidth) {
       ctx.beginPath();
-      ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2);
+      ctx.moveTo(x, 28);
+      ctx.lineTo(x, height - 48);
+      ctx.stroke();
+    }
+
+    // Subtle recessed studio arches in far background
+    const arches = [155, 500, 845];
+    for (const ax of arches) {
+      ctx.fillStyle = "rgba(166, 124, 55, 0.08)";
+      ctx.beginPath();
+      ctx.moveTo(ax - 75, height - 75);
+      ctx.lineTo(ax - 75, 195);
+      ctx.arc(ax, 195, 75, Math.PI, 0, false);
+      ctx.lineTo(ax + 75, height - 75);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.strokeStyle = "rgba(74, 50, 34, 0.14)";
+      ctx.lineWidth = 1.2;
+      ctx.stroke();
+    }
+
+    // Paper grain texture overlay
+    const grain = getPaperGrainPattern(ctx);
+    if (grain) {
+      ctx.fillStyle = grain;
+      ctx.fillRect(0, 0, width, height);
+    }
+
+    ctx.restore();
+  }
+
+  /**
+   * Draw an ancient decorative stone/timber pillar.
+   */
+  function drawAncientPillar(ctx, x, topY, bottomY, colWidth) {
+    const grad = ctx.createLinearGradient(x, 0, x + colWidth, 0);
+    grad.addColorStop(0, "#5a402c");
+    grad.addColorStop(0.35, "#78573d");
+    grad.addColorStop(0.75, "#4e3625");
+    grad.addColorStop(1, "#382619");
+
+    ctx.fillStyle = grad;
+    ctx.fillRect(x, topY, colWidth, bottomY - topY);
+
+    // Capital & plinth caps
+    ctx.fillStyle = "#3f2b1d";
+    ctx.fillRect(x - 6, topY, colWidth + 12, 14);
+    ctx.fillRect(x - 7, bottomY - 16, colWidth + 14, 16);
+
+    // Subtle fluted ink lines
+    ctx.strokeStyle = "rgba(28, 22, 18, 0.38)";
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(x + colWidth * 0.32, topY + 18);
+    ctx.lineTo(x + colWidth * 0.32, bottomY - 20);
+    ctx.moveTo(x + colWidth * 0.68, topY + 18);
+    ctx.lineTo(x + colWidth * 0.68, bottomY - 20);
+    ctx.stroke();
+
+    ctx.strokeStyle = "#261a11";
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect(x, topY, colWidth, bottomY - topY);
+  }
+
+  /**
+   * Draw a magical kiln furnace structure in the middle background.
+   */
+  function drawMagicalKiln(ctx, cx, baseY, time) {
+    const kilnW = 104;
+    const kilnH = 126;
+    const left = cx - kilnW / 2;
+    const top = baseY - kilnH;
+
+    // Chimney flue rising behind kiln
+    ctx.fillStyle = "#463122";
+    ctx.fillRect(cx - 14, top - 110, 28, 114);
+    ctx.strokeStyle = "#261a11";
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect(cx - 14, top - 110, 28, 114);
+
+    // Domed ceramic kiln body
+    const bodyGrad = ctx.createLinearGradient(left, top, left + kilnW, baseY);
+    bodyGrad.addColorStop(0, "#6d4b33");
+    bodyGrad.addColorStop(0.5, "#533826");
+    bodyGrad.addColorStop(1, "#362317");
+
+    ctx.fillStyle = bodyGrad;
+    ctx.beginPath();
+    ctx.moveTo(left, baseY);
+    ctx.lineTo(left + 6, top + 42);
+    ctx.quadraticCurveTo(cx, top - 12, left + kilnW - 6, top + 42);
+    ctx.lineTo(left + kilnW, baseY);
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = "#241911";
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    // Iron bands & antique gold rivets
+    ctx.fillStyle = "#2b1d14";
+    ctx.fillRect(left + 4, top + 52, kilnW - 8, 8);
+    ctx.fillStyle = "#c49a52";
+    for (let rx = left + 14; rx <= left + kilnW - 14; rx += 22) {
+      ctx.beginPath();
+      ctx.arc(rx, top + 56, 2, 0, Math.PI * 2);
       ctx.fill();
     }
 
-    // Fine paper grain overlay
-    const grain = getPaperGrainPattern(ctx);
-    if (grain) {
-      ctx.save();
-      ctx.fillStyle = grain;
-      ctx.fillRect(0, 0, width, height);
-      ctx.restore();
+    // Glowing furnace mouth
+    const flicker = 0.85 + Math.sin(time * 5.2 + cx) * 0.15;
+    const hearthGrad = ctx.createRadialGradient(
+      cx,
+      baseY - 24,
+      4,
+      cx,
+      baseY - 24,
+      30
+    );
+    hearthGrad.addColorStop(0, `rgba(255, 224, 150, ${0.95 * flicker})`);
+    hearthGrad.addColorStop(0.45, `rgba(232, 114, 38, ${0.85 * flicker})`);
+    hearthGrad.addColorStop(1, "rgba(130, 42, 14, 0.9)");
+
+    ctx.fillStyle = hearthGrad;
+    ctx.beginPath();
+    ctx.moveTo(cx - 20, baseY - 4);
+    ctx.lineTo(cx - 20, baseY - 28);
+    ctx.arc(cx, baseY - 28, 20, Math.PI, 0, false);
+    ctx.lineTo(cx + 20, baseY - 4);
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = "#241911";
+    ctx.lineWidth = 2;
+    ctx.stroke();
+  }
+
+  /**
+   * Draw decorative studio pipes and brass valves.
+   */
+  function drawMechanicalPipes(ctx, width) {
+    ctx.save();
+    ctx.strokeStyle = "#3f2b1d";
+    ctx.lineWidth = 9;
+    ctx.lineCap = "round";
+
+    // Upper left pipe run
+    ctx.beginPath();
+    ctx.moveTo(26, 138);
+    ctx.lineTo(195, 138);
+    ctx.lineTo(195, 240);
+    ctx.stroke();
+
+    // Upper right pipe run
+    ctx.beginPath();
+    ctx.moveTo(width - 26, 156);
+    ctx.lineTo(width - 210, 156);
+    ctx.lineTo(width - 210, 265);
+    ctx.stroke();
+
+    // Highlight edge along pipes
+    ctx.strokeStyle = "rgba(196, 154, 82, 0.35)";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(28, 135);
+    ctx.lineTo(192, 135);
+    ctx.moveTo(width - 28, 153);
+    ctx.lineTo(width - 207, 153);
+    ctx.stroke();
+
+    // Small brass pressure gauge
+    ctx.fillStyle = "#c49a52";
+    ctx.beginPath();
+    ctx.arc(135, 138, 10, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = "#f5ebd6";
+    ctx.beginPath();
+    ctx.arc(135, 138, 6.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = "#241911";
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.moveTo(135, 138);
+    ctx.lineTo(139, 134);
+    ctx.stroke();
+
+    ctx.restore();
+  }
+
+  /**
+   * Draw a hanging studio lantern with subtle sway.
+   */
+  function drawHangingLantern(ctx, x, chainTopY, chainLen, time, phase) {
+    const sway = Math.sin(time * 1.4 + phase) * 3;
+    const lx = x + sway;
+    const ly = chainTopY + chainLen;
+
+    ctx.save();
+    // Chain
+    ctx.strokeStyle = "#2c1e14";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(x, chainTopY);
+    ctx.lineTo(lx, ly);
+    ctx.stroke();
+
+    // Lantern cap & base
+    ctx.fillStyle = "#2f1f14";
+    ctx.beginPath();
+    ctx.moveTo(lx - 11, ly + 4);
+    ctx.lineTo(lx, ly - 5);
+    ctx.lineTo(lx + 11, ly + 4);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillRect(lx - 9, ly + 22, 18, 5);
+
+    // Warm glass core
+    const pulse = 0.85 + Math.sin(time * 4.1 + phase) * 0.15;
+    ctx.fillStyle = `rgba(245, 165, 66, ${0.9 * pulse})`;
+    ctx.fillRect(lx - 6, ly + 4, 12, 18);
+    ctx.strokeStyle = "#241911";
+    ctx.lineWidth = 1.4;
+    ctx.strokeRect(lx - 6, ly + 4, 12, 18);
+
+    ctx.restore();
+    return { x: lx, y: ly + 13, pulse };
+  }
+
+  /**
+   * Layer 2: Middle Background — Pillars, kilns, mechanical pipes, and lanterns.
+   */
+  function renderMiddleBackground(ctx, width, height, cameraX, time) {
+    ctx.save();
+    ctx.translate(-(cameraX || 0) * PARALLAX.mid, 0);
+
+    drawMechanicalPipes(ctx, width);
+
+    // Ancient framing pillars
+    drawAncientPillar(ctx, 52, 34, height - 66, 32);
+    drawAncientPillar(ctx, width - 84, 34, height - 66, 32);
+    drawAncientPillar(ctx, 298, 42, height - 66, 22);
+    drawAncientPillar(ctx, width - 320, 42, height - 66, 22);
+
+    // Magical kilns tucked in studio wings (leaving center clean)
+    drawMagicalKiln(ctx, 178, height - 66, time);
+    drawMagicalKiln(ctx, width - 178, height - 66, time);
+
+    // Hanging lanterns
+    const lanterns = [
+      drawHangingLantern(ctx, 240, 26, 72, time, 0.2),
+      drawHangingLantern(ctx, width - 240, 26, 84, time, 1.8),
+      drawHangingLantern(ctx, width * 0.5, 26, 52, time, 3.1)
+    ];
+
+    ctx.restore();
+    return lanterns;
+  }
+
+  /**
+   * Draw a stone-and-timber platform in the foreground.
+   */
+  function drawPlatform(ctx, x, y, w, h, material) {
+    ctx.save();
+
+    if (material === "stone") {
+      const stoneGrad = ctx.createLinearGradient(x, y, x, y + h);
+      stoneGrad.addColorStop(0, "#6d5b49");
+      stoneGrad.addColorStop(0.35, "#514235");
+      stoneGrad.addColorStop(1, "#352a21");
+      ctx.fillStyle = stoneGrad;
+      ctx.fillRect(x, y, w, h);
+
+      // Stone block seams
+      ctx.strokeStyle = "rgba(28, 22, 18, 0.45)";
+      ctx.lineWidth = 1.2;
+      for (let bx = x + 64; bx < x + w - 20; bx += 64) {
+        ctx.beginPath();
+        ctx.moveTo(bx, y + 6);
+        ctx.lineTo(bx, y + h);
+        ctx.stroke();
+      }
+    } else {
+      const woodGrad = ctx.createLinearGradient(x, y, x, y + h);
+      woodGrad.addColorStop(0, "#7c5436");
+      woodGrad.addColorStop(0.5, "#5e3d25");
+      woodGrad.addColorStop(1, "#3f2818");
+      ctx.fillStyle = woodGrad;
+      ctx.fillRect(x, y, w, h);
+
+      // Subtle wood grain & end brackets
+      ctx.strokeStyle = "rgba(28, 22, 18, 0.35)";
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(x + 8, y + h * 0.5);
+      ctx.lineTo(x + w - 8, y + h * 0.5);
+      ctx.stroke();
+
+      ctx.fillStyle = "#2f1f14";
+      ctx.fillRect(x, y, 8, h);
+      ctx.fillRect(x + w - 8, y, 8, h);
     }
 
-    // Very faint manuscript margin rules (keeping center open)
-    ctx.save();
-    ctx.strokeStyle = "rgba(74, 50, 34, 0.08)";
-    ctx.lineWidth = 1;
-    ctx.beginPath();
-    ctx.moveTo(56, 42);
-    ctx.lineTo(56, height - 42);
-    ctx.moveTo(width - 56, 42);
-    ctx.lineTo(width - 56, height - 42);
-    ctx.stroke();
-    ctx.restore();
-  }
+    // Top ink rim highlight
+    ctx.fillStyle = "rgba(245, 235, 214, 0.16)";
+    ctx.fillRect(x + 2, y + 1, w - 4, 2);
 
-  /**
-   * Layer 3: Warm studio lighting (burnt orange & antique gold ambient glow).
-   * @param {CanvasRenderingContext2D} ctx
-   * @param {number} width
-   * @param {number} height
-   */
-  function drawWarmLighting(ctx, width, height) {
-    ctx.save();
-
-    // Soft overhead studio lantern warmth
-    const topGlow = ctx.createRadialGradient(
-      width * 0.5,
-      height * 0.14,
-      20,
-      width * 0.5,
-      height * 0.25,
-      460
-    );
-    topGlow.addColorStop(0, "rgba(217, 107, 39, 0.12)");
-    topGlow.addColorStop(0.5, "rgba(196, 154, 82, 0.07)");
-    topGlow.addColorStop(1, "rgba(196, 154, 82, 0)");
-    ctx.fillStyle = topGlow;
-    ctx.fillRect(0, 0, width, height);
-
-    // Subtle lower-corner kiln ember reflection
-    const cornerGlow = ctx.createRadialGradient(
-      width * 0.08,
-      height * 0.92,
-      10,
-      width * 0.08,
-      height * 0.92,
-      280
-    );
-    cornerGlow.addColorStop(0, "rgba(217, 107, 39, 0.11)");
-    cornerGlow.addColorStop(1, "rgba(217, 107, 39, 0)");
-    ctx.fillStyle = cornerGlow;
-    ctx.fillRect(0, 0, width, height);
+    ctx.strokeStyle = "#1c1612";
+    ctx.lineWidth = 2;
+    ctx.strokeRect(x, y, w, h);
 
     ctx.restore();
   }
 
   /**
-   * Draw a tapered calligraphic ink brushstroke along a quadratic curve.
-   * @param {CanvasRenderingContext2D} ctx
-   * @param {number} x0
-   * @param {number} y0
-   * @param {number} cx
-   * @param {number} cy
-   * @param {number} x1
-   * @param {number} y1
-   * @param {number} maxWidth
-   * @param {string} color
+   * Draw tapered calligraphic ink-stroke flourish.
    */
   function drawTaperedStroke(ctx, x0, y0, cx, cy, x1, y1, maxWidth, color) {
-    const steps = 20;
+    const steps = 18;
     ctx.save();
     ctx.strokeStyle = color;
     ctx.lineCap = "round";
@@ -210,7 +497,6 @@
       const px1 = (1 - t1) * (1 - t1) * x0 + 2 * (1 - t1) * t1 * cx + t1 * t1 * x1;
       const py1 = (1 - t1) * (1 - t1) * y0 + 2 * (1 - t1) * t1 * cy + t1 * t1 * y1;
 
-      // Smooth bell-shaped taper
       ctx.lineWidth = Math.max(0.6, Math.sin(tm * Math.PI) * maxWidth);
       ctx.beginPath();
       ctx.moveTo(px0, py0);
@@ -221,104 +507,46 @@
   }
 
   /**
-   * Layer 4: Artistic ink splashes and calligraphic edge strokes near margins.
-   * @param {CanvasRenderingContext2D} ctx
-   * @param {number} width
-   * @param {number} height
+   * Layer 3: Foreground Environment — Platforms, ink decorations, and manuscript border.
    */
-  function drawEdgeInkDecorations(ctx, width, height) {
-    // Calligraphic margin strokes (kept near outer edges)
-    drawTaperedStroke(ctx, 44, 92, 68, 52, 148, 44, 3.2, "rgba(28, 22, 18, 0.55)");
-    drawTaperedStroke(ctx, width - 44, 108, width - 64, 56, width - 156, 46, 2.8, "rgba(74, 50, 34, 0.45)");
-    drawTaperedStroke(ctx, 48, height - 102, 72, height - 54, 165, height - 44, 3.0, "rgba(74, 50, 34, 0.48)");
-    drawTaperedStroke(ctx, width - 48, height - 96, width - 74, height - 52, width - 150, height - 44, 3.2, "rgba(28, 22, 18, 0.52)");
-
-    // Subtle artistic ink splashes tucked into outer corners
-    const splashes = [
-      {
-        cx: 66,
-        cy: 64,
-        color: "rgba(28, 22, 18, 0.34)",
-        blobs: [
-          [0, 0, 5.5],
-          [11, -6, 2.4],
-          [-8, 9, 2.0],
-          [16, 4, 1.3],
-          [4, 14, 1.4]
-        ]
-      },
-      {
-        cx: width - 72,
-        cy: height - 66,
-        color: "rgba(74, 50, 34, 0.30)",
-        blobs: [
-          [0, 0, 6.0],
-          [-12, 5, 2.6],
-          [9, -10, 2.1],
-          [-16, -6, 1.4],
-          [-3, -15, 1.2]
-        ]
-      },
-      {
-        cx: width - 64,
-        cy: 68,
-        color: "rgba(217, 107, 39, 0.24)",
-        blobs: [
-          [0, 0, 4.2],
-          [-9, -4, 1.8],
-          [6, 10, 1.5]
-        ]
-      }
-    ];
-
+  function renderForegroundEnvironment(ctx, width, height, cameraX) {
     ctx.save();
-    for (const splash of splashes) {
-      ctx.fillStyle = splash.color;
-      for (const [dx, dy, r] of splash.blobs) {
-        ctx.beginPath();
-        ctx.arc(splash.cx + dx, splash.cy + dy, r, 0, Math.PI * 2);
-        ctx.fill();
-      }
-    }
-    ctx.restore();
-  }
+    ctx.translate(-(cameraX || 0) * PARALLAX.fore, 0);
 
-  /**
-   * Layer 5: Aged-paper edge shading, antique gold filigree, and dark brown ink borders.
-   * @param {CanvasRenderingContext2D} ctx
-   * @param {number} width
-   * @param {number} height
-   */
-  function drawAgedBordersAndCorners(ctx, width, height) {
-    // Aged-paper edge vignette
-    const edgeVignette = ctx.createRadialGradient(
-      width * 0.5,
-      height * 0.5,
-      width * 0.32,
-      width * 0.5,
-      height * 0.5,
-      width * 0.63
+    // Main stone studio floor leaving a wide, clean playable foreground
+    drawPlatform(ctx, 20, height - 68, width - 40, 48, "stone");
+
+    // Wooden & stone side platforms framing the studio edges
+    drawPlatform(ctx, 90, 424, 150, 20, "wood");
+    drawPlatform(ctx, width - 240, 404, 150, 20, "wood");
+    drawPlatform(ctx, 118, 304, 108, 18, "stone");
+    drawPlatform(ctx, width - 226, 286, 108, 18, "stone");
+
+    // Calligraphic ink-stroke flourishes near outer corners
+    drawTaperedStroke(ctx, 44, 88, 66, 52, 140, 44, 3.0, "rgba(28, 22, 18, 0.55)");
+    drawTaperedStroke(
+      ctx,
+      width - 44,
+      92,
+      width - 66,
+      52,
+      width - 140,
+      44,
+      3.0,
+      "rgba(28, 22, 18, 0.55)"
     );
-    edgeVignette.addColorStop(0, "rgba(47, 31, 20, 0)");
-    edgeVignette.addColorStop(0.75, "rgba(47, 31, 20, 0.08)");
-    edgeVignette.addColorStop(1, "rgba(28, 22, 18, 0.28)");
 
-    ctx.fillStyle = edgeVignette;
-    ctx.fillRect(0, 0, width, height);
+    ctx.restore();
 
+    // Manuscript border frame (fixed to viewport)
     const outer = 18;
     const goldInset = 24;
-    const inner = 29;
-
     ctx.save();
-
-    // Primary dark brown ink frame
     ctx.strokeStyle = "#2f1f14";
     ctx.lineWidth = 2.5;
     ctx.strokeRect(outer, outer, width - outer * 2, height - outer * 2);
 
-    // Antique gold filigree hairline
-    ctx.strokeStyle = "rgba(196, 154, 82, 0.65)";
+    ctx.strokeStyle = "rgba(196, 154, 82, 0.6)";
     ctx.lineWidth = 1.2;
     ctx.strokeRect(
       goldInset,
@@ -326,39 +554,30 @@
       width - goldInset * 2,
       height - goldInset * 2
     );
+    ctx.restore();
+  }
 
-    // Inner muted black ink rule
-    ctx.strokeStyle = "rgba(28, 22, 18, 0.42)";
-    ctx.lineWidth = 1;
-    ctx.strokeRect(inner, inner, width - inner * 2, height - inner * 2);
+  /**
+   * Layer 4: Decorative Particles — Glowing orange ember motes.
+   */
+  function renderDecorativeParticles(ctx, width, height, cameraX, vfxEnabled) {
+    if (!vfxEnabled) {
+      return;
+    }
 
-    // Manuscript corner brackets with antique gold & burnt orange accents
-    const corners = [
-      [outer, outer, 1, 1],
-      [width - outer, outer, -1, 1],
-      [outer, height - outer, 1, -1],
-      [width - outer, height - outer, -1, -1]
-    ];
+    initParticles(width, height);
+    ctx.save();
+    ctx.translate(-(cameraX || 0) * PARALLAX.mid, 0);
 
-    for (const [cx, cy, dx, dy] of corners) {
-      ctx.strokeStyle = "#1c1612";
-      ctx.lineWidth = 2.2;
+    for (const p of embers) {
+      const glow = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, p.radius * 3.5);
+      glow.addColorStop(0, `rgba(255, 220, 140, ${p.alpha})`);
+      glow.addColorStop(0.45, `rgba(217, 107, 39, ${p.alpha * 0.7})`);
+      glow.addColorStop(1, "rgba(217, 107, 39, 0)");
+
+      ctx.fillStyle = glow;
       ctx.beginPath();
-      ctx.moveTo(cx + dx * 4, cy + dy * 22);
-      ctx.lineTo(cx + dx * 4, cy + dy * 4);
-      ctx.lineTo(cx + dx * 22, cy + dy * 4);
-      ctx.stroke();
-
-      // Small antique gold diamond stud at each corner
-      const sx = cx + dx * 11;
-      const sy = cy + dy * 11;
-      ctx.fillStyle = "#c49a52";
-      ctx.beginPath();
-      ctx.moveTo(sx, sy - 3.5);
-      ctx.lineTo(sx + 3.5, sy);
-      ctx.lineTo(sx, sy + 3.5);
-      ctx.lineTo(sx - 3.5, sy);
-      ctx.closePath();
+      ctx.arc(p.x, p.y, p.radius * 3.5, 0, Math.PI * 2);
       ctx.fill();
     }
 
@@ -366,19 +585,106 @@
   }
 
   /**
-   * Render all parchment studio environment layers in order.
+   * Layer 5: Lighting Effects — Warm kiln glow, lantern light pools, and vignette.
+   */
+  function renderLightingEffects(
+    ctx,
+    width,
+    height,
+    cameraX,
+    time,
+    lanterns,
+    vfxEnabled
+  ) {
+    ctx.save();
+
+    if (vfxEnabled) {
+      ctx.save();
+      ctx.translate(-(cameraX || 0) * PARALLAX.mid, 0);
+
+      // Warm orange kiln hearth light pools
+      const kilnPositions = [178, width - 178];
+      for (const kx of kilnPositions) {
+        const flicker = 0.88 + Math.sin(time * 4.5 + kx) * 0.12;
+        const kilnGlow = ctx.createRadialGradient(
+          kx,
+          height - 92,
+          10,
+          kx,
+          height - 92,
+          170
+        );
+        kilnGlow.addColorStop(0, `rgba(232, 114, 38, ${0.24 * flicker})`);
+        kilnGlow.addColorStop(0.55, `rgba(217, 107, 39, ${0.09 * flicker})`);
+        kilnGlow.addColorStop(1, "rgba(217, 107, 39, 0)");
+        ctx.fillStyle = kilnGlow;
+        ctx.beginPath();
+        ctx.arc(kx, height - 92, 170, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Hanging lantern light pools
+      if (Array.isArray(lanterns)) {
+        for (const l of lanterns) {
+          const lGlow = ctx.createRadialGradient(l.x, l.y, 4, l.x, l.y, 115);
+          lGlow.addColorStop(0, `rgba(245, 175, 78, ${0.22 * l.pulse})`);
+          lGlow.addColorStop(0.55, `rgba(217, 107, 39, ${0.07 * l.pulse})`);
+          lGlow.addColorStop(1, "rgba(217, 107, 39, 0)");
+          ctx.fillStyle = lGlow;
+          ctx.beginPath();
+          ctx.arc(l.x, l.y, 115, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      ctx.restore();
+    }
+
+    // Subtle aged-paper edge vignette
+    const vignette = ctx.createRadialGradient(
+      width * 0.5,
+      height * 0.5,
+      width * 0.32,
+      width * 0.5,
+      height * 0.5,
+      width * 0.64
+    );
+    vignette.addColorStop(0, "rgba(28, 22, 18, 0)");
+    vignette.addColorStop(1, "rgba(28, 22, 18, 0.28)");
+    ctx.fillStyle = vignette;
+    ctx.fillRect(0, 0, width, height);
+
+    ctx.restore();
+  }
+
+  /**
+   * Render all environment layers in depth order.
    * @param {CanvasRenderingContext2D} ctx
    * @param {number} width
    * @param {number} height
+   * @param {{ time?: number, cameraX?: number, vfxEnabled?: boolean }} options
    */
-  function renderEnvironment(ctx, width, height) {
-    drawParchmentBase(ctx, width, height);
-    drawWarmLighting(ctx, width, height);
-    drawEdgeInkDecorations(ctx, width, height);
-    drawAgedBordersAndCorners(ctx, width, height);
+  function renderEnvironment(ctx, width, height, options) {
+    const opts = options || {};
+    const time = opts.time || 0;
+    const cameraX = opts.cameraX || 0;
+    const vfxEnabled = opts.vfxEnabled !== false;
+
+    renderFarBackground(ctx, width, height, cameraX);
+    const lanterns = renderMiddleBackground(ctx, width, height, cameraX, time);
+    renderForegroundEnvironment(ctx, width, height, cameraX);
+    renderDecorativeParticles(ctx, width, height, cameraX, vfxEnabled);
+    renderLightingEffects(ctx, width, height, cameraX, time, lanterns, vfxEnabled);
   }
 
   app.Environment = {
+    PARALLAX,
+    updateParticles,
+    renderFarBackground,
+    renderMiddleBackground,
+    renderForegroundEnvironment,
+    renderDecorativeParticles,
+    renderLightingEffects,
     render: renderEnvironment
   };
 })((window.InkAndEmber = window.InkAndEmber || {}));
