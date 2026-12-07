@@ -1,8 +1,8 @@
 /**
- * INK & EMBER — Interactive Main Menu & Screen Controller
+ * INK & EMBER — Interactive Main Menu Controller
  *
- * Manages menu navigation, level selection (10 planned levels),
- * how-to-play instructions, settings, and master sound state.
+ * Manages level selection (10 planned levels), how-to-play, settings,
+ * and master sound state, delegating screen transitions to Navigation.
  */
 (function (app) {
   "use strict";
@@ -21,7 +21,6 @@
   ];
 
   const state = {
-    activeScreen: "menu",
     soundEnabled: true,
     musicEnabled: true,
     sfxEnabled: true,
@@ -79,23 +78,13 @@
       return null;
     }
 
-    const screens = overlay.querySelectorAll("[data-screen]");
     const soundBtn = document.getElementById("btnSoundToggle");
     const musicToggle = document.getElementById("toggleMusic");
     const sfxToggle = document.getElementById("toggleSfx");
     const vfxToggle = document.getElementById("toggleVfx");
     const levelGrid = document.getElementById("levelGrid");
 
-    function showScreen(screenName) {
-      state.activeScreen = screenName;
-      screens.forEach((panel) => {
-        const isTarget = panel.dataset.screen === screenName;
-        panel.classList.toggle("is-active", isTarget);
-        panel.setAttribute("aria-hidden", String(!isTarget));
-      });
-    }
-
-    function updateSoundUi() {
+    function updateSettingsUi() {
       if (soundBtn) {
         soundBtn.textContent = `SOUND: ${state.soundEnabled ? "ON" : "OFF"}`;
         soundBtn.setAttribute("aria-pressed", String(state.soundEnabled));
@@ -117,6 +106,20 @@
       }
 
       overlay.classList.toggle("vfx-off", !state.vfxEnabled);
+    }
+
+    const navigation = app.Navigation
+      ? app.Navigation.create(overlay, {
+          onNavigate: () => {
+            updateSettingsUi();
+          }
+        })
+      : null;
+
+    function navigate(screenName, toneFreq) {
+      if (navigation && navigation.navigateTo(screenName)) {
+        playUiTone(toneFreq);
+      }
     }
 
     function renderLevels() {
@@ -141,10 +144,7 @@
         `;
 
         if (level.unlocked) {
-          card.addEventListener("click", () => {
-            playUiTone(520);
-            showScreen("game");
-          });
+          card.addEventListener("click", () => navigate("game", 520));
         }
 
         levelGrid.appendChild(card);
@@ -158,37 +158,22 @@
       const btnSettings = document.getElementById("btnSettings");
 
       if (btnPlay) {
-        btnPlay.addEventListener("click", () => {
-          playUiTone(520);
-          showScreen("game");
-        });
+        btnPlay.addEventListener("click", () => navigate("game", 520));
       }
-
       if (btnSelectLevel) {
-        btnSelectLevel.addEventListener("click", () => {
-          playUiTone(440);
-          showScreen("levels");
-        });
+        btnSelectLevel.addEventListener("click", () => navigate("levels", 440));
       }
-
       if (btnHowToPlay) {
-        btnHowToPlay.addEventListener("click", () => {
-          playUiTone(440);
-          showScreen("howto");
-        });
+        btnHowToPlay.addEventListener("click", () => navigate("howto", 440));
       }
-
       if (btnSettings) {
-        btnSettings.addEventListener("click", () => {
-          playUiTone(440);
-          showScreen("settings");
-        });
+        btnSettings.addEventListener("click", () => navigate("settings", 440));
       }
 
       if (soundBtn) {
         soundBtn.addEventListener("click", () => {
           state.soundEnabled = !state.soundEnabled;
-          updateSoundUi();
+          updateSettingsUi();
           if (state.soundEnabled) {
             playUiTone(560);
           }
@@ -198,7 +183,7 @@
       if (musicToggle) {
         musicToggle.addEventListener("click", () => {
           state.musicEnabled = !state.musicEnabled;
-          updateSoundUi();
+          updateSettingsUi();
           playUiTone(480);
         });
       }
@@ -206,7 +191,7 @@
       if (sfxToggle) {
         sfxToggle.addEventListener("click", () => {
           state.sfxEnabled = !state.sfxEnabled;
-          updateSoundUi();
+          updateSettingsUi();
           playUiTone(480);
         });
       }
@@ -214,7 +199,7 @@
       if (vfxToggle) {
         vfxToggle.addEventListener("click", () => {
           state.vfxEnabled = !state.vfxEnabled;
-          updateSoundUi();
+          updateSettingsUi();
           playUiTone(480);
           if (typeof onVisualSettingChange === "function") {
             onVisualSettingChange(state.vfxEnabled);
@@ -223,28 +208,21 @@
       }
 
       overlay.querySelectorAll("[data-action='back-menu']").forEach((btn) => {
-        btn.addEventListener("click", () => {
-          playUiTone(360);
-          showScreen("menu");
-        });
-      });
-
-      window.addEventListener("keydown", (event) => {
-        if (event.key === "Escape" && state.activeScreen !== "menu") {
-          playUiTone(360);
-          showScreen("menu");
-        }
+        btn.addEventListener("click", () => navigate("menu", 360));
       });
     }
 
     renderLevels();
-    updateSoundUi();
+    updateSettingsUi();
     bindEvents();
-    showScreen("menu");
+
+    if (navigation) {
+      navigation.refreshSelection();
+    }
 
     return {
       getState: () => ({ ...state }),
-      showScreen
+      navigateTo: (screenName) => navigate(screenName, 440)
     };
   }
 

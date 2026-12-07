@@ -117,9 +117,9 @@ body {
   visibility: hidden;
   pointer-events: none;
   transition:
-    opacity 240ms ease,
-    transform 240ms ease,
-    visibility 240ms ease;
+    opacity 220ms ease,
+    transform 220ms ease,
+    visibility 220ms ease;
 }
 
 .menu-screen.is-active {
@@ -205,7 +205,8 @@ body {
 }
 
 .menu-btn:hover,
-.menu-btn:focus-visible {
+.menu-btn:focus-visible,
+.menu-btn.is-selected {
   outline: none;
   transform: translateY(-2px);
   border-color: var(--antique-gold-bright);
@@ -214,8 +215,14 @@ body {
     inset 0 1px 0 rgba(255, 232, 185, 0.35);
 }
 
+.menu-btn.is-selected::before {
+  content: "◆ ";
+  color: var(--antique-gold-bright);
+}
+
 .ui-overlay.vfx-off .menu-btn:hover,
-.ui-overlay.vfx-off .menu-btn:focus-visible {
+.ui-overlay.vfx-off .menu-btn:focus-visible,
+.ui-overlay.vfx-off .menu-btn.is-selected {
   box-shadow: 0 4px 10px rgba(28, 22, 18, 0.28);
 }
 
@@ -318,7 +325,8 @@ body {
 }
 
 .level-card.is-unlocked:hover,
-.level-card.is-unlocked:focus-visible {
+.level-card.is-unlocked:focus-visible,
+.level-card.is-unlocked.is-selected {
   outline: none;
   transform: translateY(-2px);
   box-shadow: 0 5px 14px rgba(217, 107, 39, 0.35);
@@ -431,6 +439,14 @@ body {
   border-radius: 3px;
   cursor: pointer;
   transition: background 140ms ease, color 140ms ease, border-color 140ms ease;
+}
+
+.toggle-btn:hover,
+.toggle-btn:focus-visible,
+.toggle-btn.is-selected {
+  outline: none;
+  border-color: var(--antique-gold-bright);
+  box-shadow: 0 0 0 2px rgba(217, 107, 39, 0.28);
 }
 
 .toggle-btn.is-on {
