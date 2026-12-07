@@ -45,6 +45,8 @@
     return {
       x: x || 145,
       y: y || PHYSICS.groundY,
+      width: 22,
+      height: 54,
       vx: 0,
       vy: 0,
       grounded: true,
@@ -143,17 +145,19 @@
   }
 
   /**
-   * Advance horizontal movement, jumping/gravity physics, boundary clamping,
-   * and animation blending.
+   * Advance horizontal movement, jumping/gravity physics, platform collisions,
+   * boundary clamping, and animation blending.
    * @param {object} player
    * @param {number} dt Seconds since last frame
    * @param {number|{ axis?: number, jumpPressed?: boolean }} [controls]
+   * @param {Array<object>} [platforms]
    */
-  function updatePlayer(player, dt, controls) {
+  function updatePlayer(player, dt, controls, platforms) {
     if (!player) {
       return;
     }
     const step = Math.min(dt, 0.05);
+    const prevY = player.y;
     const axis =
       typeof controls === "number"
         ? controls
@@ -163,6 +167,11 @@
     const jumpPressed = Boolean(
       controls && typeof controls === "object" && controls.jumpPressed
     );
+    const activePlatforms = Array.isArray(platforms)
+      ? platforms
+      : app.Platforms
+        ? app.Platforms.DEFAULT_PLATFORMS
+        : [];
 
     // Horizontal acceleration & deceleration (works both grounded and airborne)
     if (axis !== 0) {
@@ -188,6 +197,10 @@
       if (player.vx > 0) {
         player.vx = 0;
       }
+    }
+
+    if (app.Platforms && typeof app.Platforms.resolveHorizontal === "function") {
+      app.Platforms.resolveHorizontal(player, prevY, activePlatforms);
     }
 
     // Coyote time and jump buffering
@@ -218,13 +231,22 @@
     );
     player.y += player.vy * step;
 
-    // Temporary bottom safety boundary until platform collision is implemented
-    if (player.y >= PHYSICS.groundY) {
+    // Platform & floor collision resolution
+    if (app.Platforms && typeof app.Platforms.resolveVertical === "function") {
+      app.Platforms.resolveVertical(player, prevY, activePlatforms);
+    } else if (player.y >= PHYSICS.groundY) {
       player.y = PHYSICS.groundY;
       player.vy = 0;
       player.grounded = true;
     } else {
       player.grounded = false;
+    }
+
+    // Fallback bottom safety boundary if a level omits a floor
+    if (player.y > PHYSICS.groundY) {
+      player.y = PHYSICS.groundY;
+      player.vy = 0;
+      player.grounded = true;
     }
 
     // Top Canvas safety boundary

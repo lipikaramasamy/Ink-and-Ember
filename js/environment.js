@@ -593,18 +593,20 @@
   /**
    * Layer 3: Foreground Environment — Platforms, ink decorations, and manuscript border.
    */
-  function renderForegroundEnvironment(ctx, width, height, cameraX) {
+  function renderForegroundEnvironment(ctx, width, height, cameraX, platforms) {
     ctx.save();
     ctx.translate(-(cameraX || 0) * PARALLAX.fore, 0);
 
-    // Main stone studio floor leaving a wide, clean playable foreground
-    drawPlatform(ctx, 20, height - 68, width - 40, 48, "stone");
+    const activePlatforms =
+      Array.isArray(platforms) && platforms.length > 0
+        ? platforms
+        : app.Platforms
+          ? app.Platforms.DEFAULT_PLATFORMS
+          : [];
 
-    // Wooden & stone side platforms framing the studio edges
-    drawPlatform(ctx, 90, 424, 150, 20, "wood");
-    drawPlatform(ctx, width - 240, 404, 150, 20, "wood");
-    drawPlatform(ctx, 118, 304, 108, 18, "stone");
-    drawPlatform(ctx, width - 226, 286, 108, 18, "stone");
+    for (const plat of activePlatforms) {
+      drawPlatform(ctx, plat.x, plat.y, plat.w, plat.h, plat.material);
+    }
 
     // Calligraphic ink-stroke flourishes near outer corners
     drawTaperedStroke(ctx, 44, 88, 66, 52, 140, 44, 3.0, "rgba(28, 22, 18, 0.55)");
@@ -785,7 +787,7 @@
 
     renderFarBackground(ctx, width, height, cameraX);
     const lanterns = renderMiddleBackground(ctx, width, height, cameraX, time);
-    renderForegroundEnvironment(ctx, width, height, cameraX);
+    renderForegroundEnvironment(ctx, width, height, cameraX, opts.platforms);
     renderDecorativeParticles(ctx, width, height, cameraX, vfxEnabled);
     renderLightingEffects(ctx, width, height, cameraX, time, lanterns, vfxEnabled);
   }

@@ -14,6 +14,10 @@
       app.Input && typeof app.Input.create === "function"
         ? app.Input.create()
         : null;
+    const activePlatforms =
+      app.Platforms && app.Platforms.DEFAULT_PLATFORMS
+        ? app.Platforms.DEFAULT_PLATFORMS
+        : [];
     let player =
       app.Player && typeof app.Player.create === "function"
         ? app.Player.create(145, 532)
@@ -55,6 +59,7 @@
           time: elapsedTime,
           cameraX: 0,
           vfxEnabled: isVfxEnabled(),
+          platforms: activePlatforms,
           player,
           showPlayer: isGameScreenActive()
         }
@@ -91,7 +96,7 @@
                 jumpPressed: input.consumeJumpPressed()
               }
             : { axis: 0, jumpPressed: false };
-        app.Player.update(player, dt, controls);
+        app.Player.update(player, dt, controls, activePlatforms);
       }
 
       if (isVfxEnabled()) {
