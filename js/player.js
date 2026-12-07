@@ -24,6 +24,12 @@
     groundY: 532,
     minY: 84
   };
+  const DASH = {
+    speed: 540,
+    duration: 0.16,
+    cost: 50,
+    rechargeRate: 18
+  };
 
   function lerp(a, b, t) {
     return a + (b - a) * t;
@@ -55,6 +61,10 @@
       facing: 1,
       state: "idle",
       animTime: 0,
+      dashTimer: 0,
+      dashUsedCount: 0,
+      batteries: [100, 100],
+      dashTrail: [],
       pose: {
         bodyY: 0,
         lean: 0,
@@ -167,22 +177,79 @@
     const jumpPressed = Boolean(
       controls && typeof controls === "object" && controls.jumpPressed
     );
+    const dashPressed = Boolean(
+      controls && typeof controls === "object" && controls.dashPressed
+    );
+    const allowDash = Boolean(
+      controls && typeof controls === "object" && controls.allowDash
+    );
     const activePlatforms = Array.isArray(platforms)
       ? platforms
       : app.Platforms
         ? app.Platforms.DEFAULT_PLATFORMS
         : [];
 
-    // Horizontal acceleration & deceleration (works both grounded and airborne)
-    if (axis !== 0) {
-      player.facing = axis > 0 ? 1 : -1;
-      player.vx = moveToward(
-        player.vx,
-        axis * MOVEMENT.maxSpeed,
-        MOVEMENT.acceleration * step
+    // Trigger dash if allowed and at least one battery has >= DASH.cost
+    if (allowDash && dashPressed && player.dashTimer <= 0) {
+      let batteryIdx = -1;
+      if (player.batteries[0] >= DASH.cost) {
+        batteryIdx = 0;
+      } else if (player.batteries[1] >= DASH.cost) {
+        batteryIdx = 1;
+      }
+
+      if (batteryIdx !== -1) {
+        player.batteries[batteryIdx] -= DASH.cost;
+        player.dashTimer = DASH.duration;
+        player.dashUsedCount += 1;
+        if (axis !== 0) {
+          player.facing = axis > 0 ? 1 : -1;
+        }
+        player.vx = player.facing * DASH.speed;
+        player.vy = 0;
+      }
+    }
+
+    // Recharge dual batteries gradually when not dashing
+    if (allowDash && player.dashTimer <= 0) {
+      player.batteries[0] = Math.min(
+        100,
+        player.batteries[0] + DASH.rechargeRate * step
       );
+      player.batteries[1] = Math.min(
+        100,
+        player.batteries[1] + DASH.rechargeRate * step
+      );
+    }
+
+    if (player.dashTimer > 0) {
+      player.dashTimer = Math.max(0, player.dashTimer - step);
+      player.vx = player.facing * DASH.speed;
+      player.vy = 0;
+      player.dashTrail.push({ x: player.x, y: player.y, alpha: 0.55 });
+      if (player.dashTrail.length > 5) {
+        player.dashTrail.shift();
+      }
     } else {
-      player.vx = moveToward(player.vx, 0, MOVEMENT.deceleration * step);
+      // Fade out dash trail
+      for (let i = player.dashTrail.length - 1; i >= 0; i--) {
+        player.dashTrail[i].alpha -= step * 3.5;
+        if (player.dashTrail[i].alpha <= 0) {
+          player.dashTrail.splice(i, 1);
+        }
+      }
+
+      // Horizontal acceleration & deceleration (works both grounded and airborne)
+      if (axis !== 0) {
+        player.facing = axis > 0 ? 1 : -1;
+        player.vx = moveToward(
+          player.vx,
+          axis * MOVEMENT.maxSpeed,
+          MOVEMENT.acceleration * step
+        );
+      } else {
+        player.vx = moveToward(player.vx, 0, MOVEMENT.deceleration * step);
+      }
     }
 
     player.x += player.vx * step;
@@ -224,11 +291,13 @@
       player.jumpBufferTimer = 0;
     }
 
-    // Gravity and vertical integration
-    player.vy = Math.min(
-      player.vy + PHYSICS.gravity * step,
-      PHYSICS.maxFallSpeed
-    );
+    // Gravity and vertical integration (paused during active dash burst)
+    if (player.dashTimer <= 0) {
+      player.vy = Math.min(
+        player.vy + PHYSICS.gravity * step,
+        PHYSICS.maxFallSpeed
+      );
+    }
     player.y += player.vy * step;
 
     // Platform & floor collision resolution
@@ -304,6 +373,18 @@
     const vfxEnabled = !options || options.vfxEnabled !== false;
     const p = player.pose;
     const t = player.animTime;
+
+    // Subtle dash afterimage trail
+    if (Array.isArray(player.dashTrail) && player.dashTrail.length > 0) {
+      ctx.save();
+      for (const ghost of player.dashTrail) {
+        ctx.fillStyle = `rgba(217, 107, 39, ${ghost.alpha * 0.45})`;
+        ctx.beginPath();
+        ctx.ellipse(ghost.x, ghost.y - 26, 9, 20, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
 
     ctx.save();
     ctx.translate(player.x, player.y);

@@ -8,8 +8,8 @@
   "use strict";
 
   const PLANNED_LEVELS = [
-    { id: 1, title: "The Apprentice's Margin", unlocked: true, completed: false },
-    { id: 2, title: "First Firing", unlocked: false, completed: false },
+    { id: 1, title: "The First Spark", unlocked: true, completed: false },
+    { id: 2, title: "Ink Pressure", unlocked: false, completed: false },
     { id: 3, title: "Dual Filaments", unlocked: false, completed: false },
     { id: 4, title: "The Draftsman's Draft", unlocked: false, completed: false },
     { id: 5, title: "Tempered Vellum", unlocked: false, completed: false },
@@ -78,6 +78,7 @@
         : optionsOrCallback || {};
     const onVisualSettingChange = options.onVisualSettingChange;
     const onScreenChange = options.onScreenChange;
+    const onSelectLevel = options.onSelectLevel;
 
     const overlay = document.getElementById("uiOverlay");
     if (!overlay) {
@@ -159,7 +160,12 @@
         `;
 
         if (level.unlocked) {
-          card.addEventListener("click", () => navigate("game", 520));
+          card.addEventListener("click", () => {
+            if (typeof onSelectLevel === "function") {
+              onSelectLevel(level.id);
+            }
+            navigate("game", 520);
+          });
         }
 
         levelGrid.appendChild(card);
@@ -173,7 +179,12 @@
       const btnSettings = document.getElementById("btnSettings");
 
       if (btnPlay) {
-        btnPlay.addEventListener("click", () => navigate("game", 520));
+        btnPlay.addEventListener("click", () => {
+          if (typeof onSelectLevel === "function") {
+            onSelectLevel(1);
+          }
+          navigate("game", 520);
+        });
       }
       if (btnSelectLevel) {
         btnSelectLevel.addEventListener("click", () => navigate("levels", 440));
@@ -239,6 +250,9 @@
       const target = PLANNED_LEVELS.find((l) => l.id === levelId && l.unlocked);
       if (target) {
         target.completed = true;
+        if (levelId === 1 && PLANNED_LEVELS[1]) {
+          PLANNED_LEVELS[1].unlocked = true;
+        }
         renderLevels();
       }
     }

@@ -708,3 +708,63 @@ body {
   gap: 10px;
   flex-wrap: wrap;
 }
+
+/* Dual-Battery HUD (Level 2) */
+.hud-batteries {
+  display: none;
+  align-items: center;
+  gap: 10px;
+  margin-top: 6px;
+  padding-top: 5px;
+  border-top: 1px solid rgba(74, 50, 34, 0.2);
+}
+
+.hud-batteries.is-visible {
+  display: flex;
+  flex-wrap: wrap;
+}
+
+.battery-item {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.battery-label {
+  font-size: 0.65rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: var(--ink-brown);
+}
+
+.battery-track {
+  width: 58px;
+  height: 8px;
+  background: #2b1d14;
+  border: 1px solid var(--ink-deep);
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.battery-fill {
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(90deg, #d96b27, #f29f38);
+  transition: width 80ms linear, background 120ms ease;
+}
+
+.battery-fill.is-low {
+  background: #c94438;
+}
+
+.battery-warning {
+  display: none;
+  font-size: 0.65rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  color: #a12d1d;
+}
+
+.battery-warning.is-visible {
+  display: inline-block;
+}

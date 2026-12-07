@@ -2,7 +2,7 @@
  * INK & EMBER — Application Entry Point
  *
  * Coordinates canvas initialization, responsive resizing,
- * delta-time animation loop, Level 1 gameplay, and menu setup.
+ * delta-time animation loop, Level 1 & Level 2 switching, and menu setup.
  */
 (function (app) {
   "use strict";
@@ -11,6 +11,8 @@
     let surface = null;
     let menuController = null;
     let level1 = null;
+    let level2 = null;
+    let activeLevelId = 1;
     let wasGameActive = false;
 
     const input =
@@ -28,6 +30,20 @@
     let lastTimestamp = 0;
     let elapsedTime = 0;
     let rafId = 0;
+
+    function getActiveLevel() {
+      return activeLevelId === 2 ? level2 : level1;
+    }
+
+    function selectActiveLevel(levelId) {
+      activeLevelId = levelId === 2 ? 2 : 1;
+      if (level1 && typeof level1.setActive === "function") {
+        level1.setActive(activeLevelId === 1);
+      }
+      if (level2 && typeof level2.setActive === "function") {
+        level2.setActive(activeLevelId === 2);
+      }
+    }
 
     function isVfxEnabled() {
       if (!menuController || typeof menuController.getState !== "function") {
@@ -47,8 +63,13 @@
     }
 
     function getActivePlatforms() {
-      if (isGameScreenActive() && level1 && Array.isArray(level1.platforms)) {
-        return level1.platforms;
+      const activeLevel = getActiveLevel();
+      if (
+        isGameScreenActive() &&
+        activeLevel &&
+        Array.isArray(activeLevel.platforms)
+      ) {
+        return activeLevel.platforms;
       }
       return defaultPlatforms;
     }
@@ -71,7 +92,7 @@
           cameraX: 0,
           vfxEnabled: isVfxEnabled(),
           platforms: getActivePlatforms(),
-          level: level1,
+          level: getActiveLevel(),
           player,
           showPlayer: gameActive
         }
@@ -100,24 +121,37 @@
       const dt = Math.min((timestamp - lastTimestamp) / 1000, 0.05);
       lastTimestamp = timestamp;
 
+      const activeLevel = getActiveLevel();
       const modalBlocking =
-        level1 && (level1.isPanelOpen() || level1.isCompleted());
+        activeLevel &&
+        (activeLevel.isPanelOpen() ||
+          activeLevel.isCompleted() ||
+          (typeof activeLevel.isFailed === "function" &&
+            activeLevel.isFailed()));
 
       if (player && app.Player && typeof app.Player.update === "function") {
-        let controls = { axis: 0, jumpPressed: false };
+        let controls = {
+          axis: 0,
+          jumpPressed: false,
+          dashPressed: false,
+          allowDash: activeLevelId === 2
+        };
         if (isGameScreenActive() && !modalBlocking && input) {
           controls = {
             axis: input.getHorizontalAxis(),
-            jumpPressed: input.consumeJumpPressed()
+            jumpPressed: input.consumeJumpPressed(),
+            dashPressed: input.consumeDashPressed(),
+            allowDash: activeLevelId === 2
           };
         } else if (input) {
           input.consumeJumpPressed();
+          input.consumeDashPressed();
         }
         app.Player.update(player, dt, controls, getActivePlatforms());
       }
 
-      if (level1 && typeof level1.update === "function") {
-        level1.update(dt, player);
+      if (activeLevel && typeof activeLevel.update === "function") {
+        activeLevel.update(dt, player);
       }
 
       if (isVfxEnabled()) {
@@ -141,9 +175,11 @@
 
     function syncAnimationState() {
       const gameActive = isGameScreenActive();
+      const activeLevel = getActiveLevel();
       if (gameActive && !wasGameActive) {
-        if (level1) {
-          level1.reset(player);
+        selectActiveLevel(activeLevelId);
+        if (activeLevel) {
+          activeLevel.reset(player);
         }
         if (input) {
           input.reset();
@@ -172,39 +208,58 @@
 
     surface = app.CanvasManager.create("gameCanvas", renderFrame);
 
-    if (app.Level1 && typeof app.Level1.create === "function") {
-      level1 = app.Level1.create({
-        onCompleteLevel: (levelId) => {
-          if (menuController && menuController.markLevelCompleted) {
-            menuController.markLevelCompleted(levelId);
-          }
-        },
-        onRequestRestart: () => {
-          if (level1) {
-            level1.reset(player);
+    const sharedCallbacks = {
+      onCompleteLevel: (levelId) => {
+        if (menuController && menuController.markLevelCompleted) {
+          menuController.markLevelCompleted(levelId);
+        }
+      },
+      onRequestRestart: () => {
+        const activeLevel = getActiveLevel();
+        if (activeLevel) {
+          activeLevel.reset(player);
+        }
+        if (input) {
+          input.reset();
+        }
+        renderFrame();
+      },
+      onContinueAfterVictory: () => {
+        if (activeLevelId === 1) {
+          selectActiveLevel(2);
+          if (level2) {
+            level2.reset(player);
           }
           if (input) {
             input.reset();
           }
           renderFrame();
-        },
-        onContinueAfterVictory: () => {
-          if (menuController && menuController.navigateTo) {
-            menuController.navigateTo("levels");
-          }
-        },
-        onReturnMenu: () => {
-          if (menuController && menuController.navigateTo) {
-            menuController.navigateTo("menu");
-          }
+        } else if (menuController && menuController.navigateTo) {
+          menuController.navigateTo("levels");
         }
-      });
+      },
+      onReturnMenu: () => {
+        if (menuController && menuController.navigateTo) {
+          menuController.navigateTo("menu");
+        }
+      }
+    };
+
+    if (app.Level1 && typeof app.Level1.create === "function") {
+      level1 = app.Level1.create(sharedCallbacks);
     }
+    if (app.Level2 && typeof app.Level2.create === "function") {
+      level2 = app.Level2.create(sharedCallbacks);
+    }
+    selectActiveLevel(1);
 
     if (app.Menu && typeof app.Menu.create === "function") {
       menuController = app.Menu.create({
         onVisualSettingChange: syncAnimationState,
-        onScreenChange: syncAnimationState
+        onScreenChange: syncAnimationState,
+        onSelectLevel: (levelId) => {
+          selectActiveLevel(levelId);
+        }
       });
     }
 

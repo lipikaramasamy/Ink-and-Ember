@@ -14,6 +14,7 @@
       jumpHeld: false
     };
     let jumpPressedBuffered = false;
+    let dashPressedBuffered = false;
 
     function mapKey(event) {
       const key = event.key.toLowerCase();
@@ -25,6 +26,9 @@
       }
       if (key === " " || event.code === "Space" || key === "arrowup" || key === "w") {
         return "jump";
+      }
+      if (key === "shift" || event.code === "ShiftLeft" || event.code === "ShiftRight") {
+        return "dash";
       }
       return null;
     }
@@ -40,6 +44,10 @@
           jumpPressedBuffered = true;
         }
         keys.jumpHeld = true;
+      } else if (action === "dash") {
+        if (!event.repeat) {
+          dashPressedBuffered = true;
+        }
       } else {
         keys[action] = true;
       }
@@ -63,6 +71,7 @@
       keys.right = false;
       keys.jumpHeld = false;
       jumpPressedBuffered = false;
+      dashPressedBuffered = false;
     }
 
     function getHorizontalAxis() {
@@ -72,6 +81,12 @@
     function consumeJumpPressed() {
       const pressed = jumpPressedBuffered;
       jumpPressedBuffered = false;
+      return pressed;
+    }
+
+    function consumeDashPressed() {
+      const pressed = dashPressedBuffered;
+      dashPressedBuffered = false;
       return pressed;
     }
 
@@ -86,6 +101,7 @@
     return {
       getHorizontalAxis,
       consumeJumpPressed,
+      consumeDashPressed,
       isJumpHeld,
       reset
     };

@@ -11,6 +11,7 @@
   <script src="js/input.js" defer></script>
   <script src="js/player.js" defer></script>
   <script src="js/level1.js" defer></script>
+  <script src="js/level2.js" defer></script>
   <script src="js/renderer.js" defer></script>
   <script src="js/navigation.js" defer></script>
   <script src="js/menu.js" defer></script>
@@ -65,6 +66,17 @@
                 <p id="hudObjectiveText" class="hud-objective-text">
                   Move left and right (A / D or Arrow Keys)
                 </p>
+                <div id="hudBatteries" class="hud-batteries">
+                  <div class="battery-item">
+                    <span class="battery-label">BAT I</span>
+                    <div class="battery-track"><div id="battery1Fill" class="battery-fill"></div></div>
+                  </div>
+                  <div class="battery-item">
+                    <span class="battery-label">BAT II</span>
+                    <div class="battery-track"><div id="battery2Fill" class="battery-fill"></div></div>
+                  </div>
+                  <span id="batteryWarning" class="battery-warning">LOW ENERGY</span>
+                </div>
               </div>
               <div class="hud-actions">
                 <button type="button" id="btnRestartLevel" class="hud-btn">
@@ -89,7 +101,7 @@
 
                 <div class="pyro-target-row">
                   <span>Target Filament:</span>
-                  <span class="filament-pill">
+                  <span id="pyroTargetPill" class="filament-pill">
                     <span class="swatch swatch--amber"></span>
                     Amber Glow
                   </span>
@@ -137,13 +149,13 @@
               </div>
             </div>
 
-            <!-- Level 1 Victory Modal -->
+            <!-- Level Victory Modal -->
             <div id="levelVictoryModal" class="game-modal" aria-hidden="true">
               <div class="panel-card panel-card--compact">
                 <p class="panel-kicker">LEVEL COMPLETE</p>
-                <h2 class="panel-title">LEVEL 01 — THE FIRST SPARK</h2>
+                <h2 id="victoryLevelTitle" class="panel-title">LEVEL 01 — THE FIRST SPARK</h2>
                 <div class="menu-rule" aria-hidden="true"></div>
-                <p class="panel-copy">
+                <p id="victoryLevelCopy" class="panel-copy">
                   You mastered movement, calibrated the Pyrometer filament, stabilized
                   the kiln, and protected the Fragile Core. The studio's first spark
                   burns bright!
@@ -154,6 +166,27 @@
                   </button>
                   <button type="button" id="btnVictoryReplay" class="menu-btn">
                     REPLAY LEVEL
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Level Game Over Modal -->
+            <div id="levelGameOverModal" class="game-modal" aria-hidden="true">
+              <div class="panel-card panel-card--compact">
+                <p class="panel-kicker">INK HAZARD</p>
+                <h2 class="panel-title">GAME OVER</h2>
+                <div class="menu-rule" aria-hidden="true"></div>
+                <p class="panel-copy">
+                  A blotting ink spill overwhelmed the studio floor. Watch the patrol
+                  cues and use Shift to dash cleanly past danger!
+                </p>
+                <div class="panel-actions victory-actions">
+                  <button type="button" id="btnGameOverRestart" class="menu-btn menu-btn--primary">
+                    RESTART LEVEL
+                  </button>
+                  <button type="button" id="btnGameOverMenu" class="menu-btn">
+                    BACK TO MENU
                   </button>
                 </div>
               </div>

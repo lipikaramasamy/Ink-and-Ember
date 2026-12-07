@@ -65,13 +65,17 @@
     const hudStepBadgeEl = document.getElementById("hudStepBadge");
     const hudPromptBtn = document.getElementById("btnInteractPrompt");
     const pyroModalEl = document.getElementById("pyrometerModal");
+    const pyroTargetPillEl = document.getElementById("pyroTargetPill");
     const pyroFeedbackEl = document.getElementById("pyroFeedback");
     const pyroTempFillEl = document.getElementById("pyroTempFill");
     const pyroTempValueEl = document.getElementById("pyroTempValue");
     const pyroCoreStatusEl = document.getElementById("pyroCoreStatus");
     const victoryModalEl = document.getElementById("levelVictoryModal");
+    const victoryTitleEl = document.getElementById("victoryLevelTitle");
+    const victoryCopyEl = document.getElementById("victoryLevelCopy");
 
     const state = {
+      active: true,
       stepIndex: 0,
       movedDistance: 0,
       lastPlayerX: 92,
@@ -103,6 +107,9 @@
     }
 
     function updateHud() {
+      if (!state.active) {
+        return;
+      }
       if (hudStepBadgeEl) {
         const displayStep = state.completed
           ? OBJECTIVES.length
@@ -126,12 +133,28 @@
       if (victoryModalEl) {
         victoryModalEl.classList.toggle("is-open", state.completed);
         victoryModalEl.setAttribute("aria-hidden", String(!state.completed));
+        if (state.completed) {
+          if (victoryTitleEl) {
+            victoryTitleEl.textContent = "LEVEL 01 — THE FIRST SPARK";
+          }
+          if (victoryCopyEl) {
+            victoryCopyEl.textContent =
+              "You mastered movement, calibrated the Pyrometer filament, stabilized the kiln, and protected the Fragile Core. The studio's first spark burns bright!";
+          }
+        }
       }
 
       updatePyrometerPanelUi();
     }
 
     function updatePyrometerPanelUi() {
+      if (!state.active) {
+        return;
+      }
+      if (pyroTargetPillEl) {
+        pyroTargetPillEl.innerHTML =
+          '<span class="swatch swatch--amber"></span> Amber Glow';
+      }
       if (pyroTempFillEl) {
         pyroTempFillEl.style.width = `${state.temperature}%`;
         pyroTempFillEl.classList.toggle("is-safe", isTempSafe());
@@ -231,8 +254,12 @@
       updateHud();
     }
 
+    function setActive(isActive) {
+      state.active = Boolean(isActive);
+    }
+
     function update(dt, player) {
-      if (!player || state.completed) {
+      if (!state.active || !player || state.completed) {
         return;
       }
 
@@ -280,6 +307,9 @@
      * Draw Level 1 interactive objects (Start marker, Pyrometer, Fragile Core, Exit Portal).
      */
     function render(ctx, vfxEnabled) {
+      if (!state.active) {
+        return;
+      }
       const t = state.time;
 
       // 1. Subtle Starting Area Rune
@@ -476,7 +506,9 @@
       if (hudPromptBtn) {
         hudPromptBtn.addEventListener("click", () => {
           hudPromptBtn.blur();
-          openPyrometerPanel();
+          if (state.active) {
+            openPyrometerPanel();
+          }
         });
       }
 
@@ -484,7 +516,9 @@
       if (btnClosePyro) {
         btnClosePyro.addEventListener("click", () => {
           btnClosePyro.blur();
-          closePyrometerPanel();
+          if (state.active) {
+            closePyrometerPanel();
+          }
         });
       }
 
@@ -492,6 +526,9 @@
         pyroModalEl.querySelectorAll("[data-pyro-color]").forEach((btn) => {
           btn.addEventListener("click", () => {
             btn.blur();
+            if (!state.active) {
+              return;
+            }
             state.selectedColor = btn.dataset.pyroColor;
             evaluateCalibration();
           });
@@ -503,6 +540,9 @@
       if (btnTempDown) {
         btnTempDown.addEventListener("click", () => {
           btnTempDown.blur();
+          if (!state.active) {
+            return;
+          }
           state.temperature = Math.max(0, state.temperature - 8);
           evaluateCalibration();
         });
@@ -510,6 +550,9 @@
       if (btnTempUp) {
         btnTempUp.addEventListener("click", () => {
           btnTempUp.blur();
+          if (!state.active) {
+            return;
+          }
           state.temperature = Math.min(100, state.temperature + 8);
           evaluateCalibration();
         });
@@ -556,7 +599,12 @@
       }
 
       window.addEventListener("keydown", (event) => {
-        if (event.key.toLowerCase() === "e" && state.nearPyrometer && !state.completed) {
+        if (
+          state.active &&
+          event.key.toLowerCase() === "e" &&
+          state.nearPyrometer &&
+          !state.completed
+        ) {
           if (state.panelOpen) {
             closePyrometerPanel();
           } else {
@@ -571,6 +619,7 @@
 
     return {
       platforms: LEVEL_PLATFORMS,
+      setActive,
       reset,
       update,
       render,
