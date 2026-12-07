@@ -11,6 +11,7 @@
 
   const EXIT_PORTAL = { x: 912, y: 292 };
   const STABILIZE_HOLD_SECONDS = 2.0;
+  const CRITICAL_DANGER_DURATION = 4.5;
 
   const OBJECTIVES = [
     "Enter the underground kiln chamber",
@@ -72,7 +73,8 @@
         targetHex: "#f29f38",
         safeMin: 42,
         safeMax: 64,
-        temperature: 82,
+        temperature: 78,
+        criticalTimer: 0,
         selectedColor: null,
         holdTimer: 0,
         completed: false
@@ -89,7 +91,8 @@
         targetHex: "#c94438",
         safeMin: 36,
         safeMax: 58,
-        temperature: 16,
+        temperature: 22,
+        criticalTimer: 0,
         selectedColor: null,
         holdTimer: 0,
         completed: false
@@ -147,6 +150,7 @@
     const victoryTitleEl = document.getElementById("victoryLevelTitle");
     const victoryCopyEl = document.getElementById("victoryLevelCopy");
     const gameOverModalEl = document.getElementById("levelGameOverModal");
+    const gameOverReasonEl = document.getElementById("gameOverReason");
 
     const state = {
       active: false,
@@ -160,10 +164,19 @@
       portalUnlocked: false,
       completed: false,
       failed: false,
+      failureReason: "",
       shakeTimer: 0,
       shakeIntensity: 0,
       time: 0
     };
+
+    function triggerFailure(reason) {
+      state.failed = true;
+      state.failureReason = reason;
+      state.openStationId = -1;
+      triggerShake(3.0, 0.22);
+      updateHud();
+    }
 
     function isStationTempSafe(st) {
       return st.temperature >= st.safeMin && st.temperature <= st.safeMax;
@@ -273,6 +286,9 @@
       if (gameOverModalEl) {
         gameOverModalEl.classList.toggle("is-open", state.failed);
         gameOverModalEl.setAttribute("aria-hidden", String(!state.failed));
+        if (state.failed && gameOverReasonEl) {
+          gameOverReasonEl.textContent = state.failureReason;
+        }
       }
 
       updatePyrometerModalUi();
@@ -313,10 +329,12 @@
         } else if (isStationTempSafe(st)) {
           pyroCoreStatusEl.textContent = `${st.name} Core: Safe — Keep steady!`;
           pyroCoreStatusEl.className = "core-status is-safe";
+        } else if (isStationTempCritical(st)) {
+          const left = Math.max(0, CRITICAL_DANGER_DURATION - (st.criticalTimer || 0));
+          pyroCoreStatusEl.textContent = `CRITICAL! ${st.name} Core fails in ${left.toFixed(1)}s`;
+          pyroCoreStatusEl.className = "core-status is-unsafe";
         } else {
-          pyroCoreStatusEl.textContent = isStationTempCritical(st)
-            ? `${st.name} Core: CRITICAL DANGER!`
-            : `${st.name} Core: Unsafe temperature`;
+          pyroCoreStatusEl.textContent = `${st.name} Core: Unsafe temperature`;
           pyroCoreStatusEl.className = "core-status is-unsafe";
         }
       }
@@ -394,6 +412,7 @@
       state.portalUnlocked = false;
       state.completed = false;
       state.failed = false;
+      state.failureReason = "";
       state.shakeTimer = 0;
       state.shakeIntensity = 0;
       state.time = 0;
@@ -411,6 +430,7 @@
         player.dashUsedCount = 0;
         player.batteries = [100, 100];
         player.dashTrail = [];
+        player.defeatEmbers = [];
       }
 
       if (gameOverModalEl) {
@@ -457,6 +477,11 @@
       const step = Math.min(dt, 0.05);
       state.time += step;
 
+      if (player.y > 605) {
+        triggerFailure("You fell below the kiln chamber boundary.");
+        return;
+      }
+
       if (state.shakeTimer > 0) {
         state.shakeTimer = Math.max(0, state.shakeTimer - step);
         if (state.shakeTimer === 0) {
@@ -476,11 +501,21 @@
         }
       }
 
-      // Advance continuous 2.0s safe-zone hold timer for stations
+      // Advance continuous 2.0s safe-zone hold timer and critical danger timer
       for (const st of state.stations) {
         if (st.completed) {
           continue;
         }
+        if (isStationTempCritical(st)) {
+          st.criticalTimer = (st.criticalTimer || 0) + step;
+          if (st.criticalTimer >= CRITICAL_DANGER_DURATION) {
+            triggerFailure(`${st.name} Core shattered from prolonged critical temperature.`);
+            return;
+          }
+        } else {
+          st.criticalTimer = 0;
+        }
+
         if (st.selectedColor === st.targetColor && isStationTempSafe(st)) {
           st.holdTimer += step;
           if (st.holdTimer >= STABILIZE_HOLD_SECONDS) {
@@ -524,10 +559,7 @@
             box.bottom > hTop &&
             box.top < h.y
           ) {
-            state.failed = true;
-            state.openStationId = -1;
-            triggerShake(3.0, 0.22);
-            updateHud(player);
+            triggerFailure("Overwhelmed by an active blotting ink spill.");
             return;
           }
         }

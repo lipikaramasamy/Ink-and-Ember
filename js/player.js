@@ -7,7 +7,7 @@
 (function (app) {
   "use strict";
 
-  const VALID_STATES = ["idle", "walk", "jump", "fall"];
+  const VALID_STATES = ["idle", "walk", "jump", "fall", "defeat"];
   const MOVEMENT = {
     maxSpeed: 240,
     acceleration: 1650,
@@ -66,6 +66,7 @@
       dashUsedCount: 0,
       batteries: [100, 100],
       dashTrail: [],
+      defeatEmbers: [],
       pose: {
         bodyY: 0,
         lean: 0,
@@ -135,6 +136,18 @@
           leftArm: -1.35,
           rightArm: -1.15,
           cloakAngle: 0.42
+        };
+      case "defeat":
+        return {
+          bodyY: 7,
+          lean: 0.32,
+          squashX: 1.04,
+          squashY: 0.92,
+          leftLeg: 0.12,
+          rightLeg: -0.1,
+          leftArm: 0.48,
+          rightArm: 0.36,
+          cloakAngle: 0.52
         };
       case "idle":
       default: {
@@ -325,8 +338,8 @@
       player.grounded = false;
     }
 
-    // Fallback bottom safety boundary if a level omits a floor
-    if (player.y > PHYSICS.groundY) {
+    // Fallback bottom safety boundary only if a level omits platforms entirely
+    if (activePlatforms.length === 0 && player.y > PHYSICS.groundY) {
       player.y = PHYSICS.groundY;
       player.vy = 0;
       player.grounded = true;
@@ -368,6 +381,48 @@
   }
 
   /**
+   * Animate sad defeat pose and falling ember particles while Game Over is shown.
+   * @param {object} player
+   * @param {number} dt
+   */
+  function updateDefeat(player, dt) {
+    if (!player) {
+      return;
+    }
+    const step = Math.min(dt, 0.05);
+    player.state = "defeat";
+    player.animTime += step;
+
+    const target = getTargetPose("defeat", player.animTime);
+    const blend = 1 - Math.exp(-8 * step);
+    for (const key of Object.keys(player.pose)) {
+      player.pose[key] = lerp(player.pose[key], target[key], blend);
+    }
+
+    // Spawn falling ember motes gently from defeated character
+    if (player.defeatEmbers.length < 14 && Math.random() < step * 16) {
+      player.defeatEmbers.push({
+        x: player.x + (Math.random() - 0.5) * 26,
+        y: player.y - 24 - Math.random() * 20,
+        vx: (Math.random() - 0.5) * 14,
+        vy: 18 + Math.random() * 22,
+        alpha: 0.85,
+        radius: 1.5 + Math.random() * 1.6
+      });
+    }
+
+    for (let i = player.defeatEmbers.length - 1; i >= 0; i--) {
+      const e = player.defeatEmbers[i];
+      e.x += e.vx * step;
+      e.y += e.vy * step;
+      e.alpha -= step * 0.65;
+      if (e.alpha <= 0) {
+        player.defeatEmbers.splice(i, 1);
+      }
+    }
+  }
+
+  /**
    * Draw a single articulated ink limb from its pivot.
    */
   function drawLimb(ctx, x, y, angle, length, width, color) {
@@ -405,6 +460,19 @@
         ctx.fillStyle = `rgba(217, 107, 39, ${ghost.alpha * 0.45})`;
         ctx.beginPath();
         ctx.ellipse(ghost.x, ghost.y - 26, 9, 20, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    // Falling ember particles during defeat state
+    if (Array.isArray(player.defeatEmbers) && player.defeatEmbers.length > 0) {
+      ctx.save();
+      for (const e of player.defeatEmbers) {
+        ctx.globalAlpha = Math.max(0, e.alpha);
+        ctx.fillStyle = "#e87e32";
+        ctx.beginPath();
+        ctx.arc(e.x, e.y, e.radius, 0, Math.PI * 2);
         ctx.fill();
       }
       ctx.restore();
@@ -507,8 +575,8 @@
     ctx.closePath();
     ctx.fill();
 
-    // Glowing ember eyes
-    ctx.fillStyle = "#ffbe5c";
+    // Glowing ember eyes (dimmed on defeat)
+    ctx.fillStyle = player.state === "defeat" ? "#9c5a2c" : "#ffbe5c";
     ctx.beginPath();
     ctx.ellipse(3.5, -43, 2.1, 2.6, 0, 0, Math.PI * 2);
     ctx.ellipse(8.2, -43, 1.6, 2.3, 0, 0, Math.PI * 2);
@@ -524,6 +592,7 @@
     create: createPlayer,
     setState,
     update: updatePlayer,
+    updateDefeat,
     draw: drawPlayer
   };
 })((window.InkAndEmber = window.InkAndEmber || {}));

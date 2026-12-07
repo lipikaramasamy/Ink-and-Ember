@@ -784,3 +784,22 @@ body {
 .is-level3-colors [data-pyro-set="3"] {
   display: inline-flex;
 }
+
+/* Animated Game Over Card */
+.game-over-card {
+  border-color: #6b2218;
+  box-shadow:
+    0 16px 38px rgba(20, 10, 8, 0.55),
+    0 0 24px rgba(201, 68, 56, 0.22);
+  transform: scale(0.95);
+  transition: transform 220ms ease;
+}
+
+.game-modal.is-open .game-over-card {
+  transform: scale(1);
+}
+
+.game-over-reason {
+  color: #7d2318;
+  font-weight: 700;
+}

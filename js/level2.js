@@ -43,6 +43,7 @@
 
   const TEMP_SAFE_MIN = 38;
   const TEMP_SAFE_MAX = 62;
+  const CRITICAL_DANGER_DURATION = 5.0;
 
   const OBJECTIVES = [
     "Navigate the ink-stained platforms & avoid ink spills",
@@ -115,6 +116,7 @@
     const victoryTitleEl = document.getElementById("victoryLevelTitle");
     const victoryCopyEl = document.getElementById("victoryLevelCopy");
     const gameOverModalEl = document.getElementById("levelGameOverModal");
+    const gameOverReasonEl = document.getElementById("gameOverReason");
 
     const state = {
       active: false,
@@ -123,10 +125,12 @@
       panelOpen: false,
       selectedColor: null,
       temperature: 78,
+      criticalTimer: 0,
       machineCalibrated: false,
       portalUnlocked: false,
       completed: false,
       failed: false,
+      failureReason: "",
       time: 0,
       hazards: createHazards()
     };
@@ -136,6 +140,17 @@
         state.temperature >= TEMP_SAFE_MIN &&
         state.temperature <= TEMP_SAFE_MAX
       );
+    }
+
+    function isTempCritical() {
+      return state.temperature < 20 || state.temperature > 80;
+    }
+
+    function triggerFailure(reason) {
+      state.failed = true;
+      state.failureReason = reason;
+      state.panelOpen = false;
+      updateHud();
     }
 
     function isColorMatched() {
@@ -221,6 +236,9 @@
       if (gameOverModalEl) {
         gameOverModalEl.classList.toggle("is-open", state.failed);
         gameOverModalEl.setAttribute("aria-hidden", String(!state.failed));
+        if (state.failed && gameOverReasonEl) {
+          gameOverReasonEl.textContent = state.failureReason;
+        }
       }
 
       updatePyrometerPanelUi();
@@ -245,6 +263,10 @@
         if (isTempSafe()) {
           pyroCoreStatusEl.textContent = "Fragile Core: Protected & Stable";
           pyroCoreStatusEl.className = "core-status is-safe";
+        } else if (isTempCritical() && !state.machineCalibrated) {
+          const left = Math.max(0, CRITICAL_DANGER_DURATION - state.criticalTimer);
+          pyroCoreStatusEl.textContent = `CRITICAL! Core fails in ${left.toFixed(1)}s`;
+          pyroCoreStatusEl.className = "core-status is-unsafe";
         } else {
           pyroCoreStatusEl.textContent =
             state.temperature > TEMP_SAFE_MAX
@@ -328,10 +350,12 @@
       state.panelOpen = false;
       state.selectedColor = null;
       state.temperature = 78;
+      state.criticalTimer = 0;
       state.machineCalibrated = false;
       state.portalUnlocked = false;
       state.completed = false;
       state.failed = false;
+      state.failureReason = "";
       state.time = 0;
       state.hazards = createHazards();
 
@@ -341,12 +365,14 @@
         player.vx = 0;
         player.vy = 0;
         player.grounded = true;
+        player.groundPlatform = null;
         player.facing = 1;
         player.state = "idle";
         player.dashTimer = 0;
         player.dashUsedCount = 0;
         player.batteries = [100, 100];
         player.dashTrail = [];
+        player.defeatEmbers = [];
       }
 
       if (gameOverModalEl) {
@@ -408,12 +434,25 @@
       const step = Math.min(dt, 0.05);
       state.time += step;
 
+      if (player.y > 605) {
+        triggerFailure("You fell below the workshop boundary.");
+        return;
+      }
+
+      if (!state.machineCalibrated && isTempCritical()) {
+        state.criticalTimer += step;
+        if (state.criticalTimer >= CRITICAL_DANGER_DURATION) {
+          triggerFailure("Fragile Core shattered from prolonged critical temperature.");
+          return;
+        }
+      } else {
+        state.criticalTimer = 0;
+      }
+
       updateHazards(step);
 
       if (checkHazardCollision(player)) {
-        state.failed = true;
-        state.panelOpen = false;
-        updateHud(player);
+        triggerFailure("Overwhelmed by an active blotting ink spill.");
         return;
       }
 

@@ -185,13 +185,12 @@
 
             <!-- Level Game Over Modal -->
             <div id="levelGameOverModal" class="game-modal" aria-hidden="true">
-              <div class="panel-card panel-card--compact">
-                <p class="panel-kicker">INK HAZARD</p>
+              <div class="panel-card panel-card--compact game-over-card">
+                <p class="panel-kicker">TRIAL FAILED</p>
                 <h2 class="panel-title">GAME OVER</h2>
                 <div class="menu-rule" aria-hidden="true"></div>
-                <p class="panel-copy">
-                  A blotting ink spill overwhelmed the studio floor. Watch the patrol
-                  cues and use Shift to dash cleanly past danger!
+                <p id="gameOverReason" class="panel-copy game-over-reason">
+                  The studio trial was interrupted.
                 </p>
                 <div class="panel-actions victory-actions">
                   <button type="button" id="btnGameOverRestart" class="menu-btn menu-btn--primary">

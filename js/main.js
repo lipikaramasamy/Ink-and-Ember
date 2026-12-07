@@ -153,43 +153,58 @@
       lastTimestamp = timestamp;
 
       const activeLevel = getActiveLevel();
+      const isFailed =
+        activeLevel &&
+        typeof activeLevel.isFailed === "function" &&
+        activeLevel.isFailed();
       const modalBlocking =
         activeLevel &&
-        (activeLevel.isPanelOpen() ||
-          activeLevel.isCompleted() ||
-          (typeof activeLevel.isFailed === "function" &&
-            activeLevel.isFailed()));
+        (activeLevel.isPanelOpen() || activeLevel.isCompleted() || isFailed);
 
-      if (
-        activeLevel &&
-        typeof activeLevel.updatePlatforms === "function"
-      ) {
-        activeLevel.updatePlatforms(dt);
-      }
-
-      if (player && app.Player && typeof app.Player.update === "function") {
-        let controls = {
-          axis: 0,
-          jumpPressed: false,
-          dashPressed: false,
-          allowDash: activeLevelId >= 2
-        };
-        if (isGameScreenActive() && !modalBlocking && input) {
-          controls = {
-            axis: input.getHorizontalAxis(),
-            jumpPressed: input.consumeJumpPressed(),
-            dashPressed: input.consumeDashPressed(),
-            allowDash: activeLevelId >= 2
-          };
-        } else if (input) {
+      if (isFailed) {
+        if (
+          player &&
+          app.Player &&
+          typeof app.Player.updateDefeat === "function"
+        ) {
+          app.Player.updateDefeat(player, dt);
+        }
+        if (input) {
           input.consumeJumpPressed();
           input.consumeDashPressed();
         }
-        app.Player.update(player, dt, controls, getActivePlatforms());
-      }
+      } else {
+        if (
+          activeLevel &&
+          typeof activeLevel.updatePlatforms === "function"
+        ) {
+          activeLevel.updatePlatforms(dt);
+        }
 
-      if (activeLevel && typeof activeLevel.update === "function") {
-        activeLevel.update(dt, player);
+        if (player && app.Player && typeof app.Player.update === "function") {
+          let controls = {
+            axis: 0,
+            jumpPressed: false,
+            dashPressed: false,
+            allowDash: activeLevelId >= 2
+          };
+          if (isGameScreenActive() && !modalBlocking && input) {
+            controls = {
+              axis: input.getHorizontalAxis(),
+              jumpPressed: input.consumeJumpPressed(),
+              dashPressed: input.consumeDashPressed(),
+              allowDash: activeLevelId >= 2
+            };
+          } else if (input) {
+            input.consumeJumpPressed();
+            input.consumeDashPressed();
+          }
+          app.Player.update(player, dt, controls, getActivePlatforms());
+        }
+
+        if (activeLevel && typeof activeLevel.update === "function") {
+          activeLevel.update(dt, player);
+        }
       }
 
       if (isVfxEnabled()) {

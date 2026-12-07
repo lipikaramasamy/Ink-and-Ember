@@ -44,6 +44,7 @@
 
   const TEMP_SAFE_MIN = 42;
   const TEMP_SAFE_MAX = 68;
+  const CRITICAL_DANGER_DURATION = 5.0;
 
   const OBJECTIVES = [
     "Move left and right (A / D or Arrow Keys)",
@@ -73,6 +74,8 @@
     const victoryModalEl = document.getElementById("levelVictoryModal");
     const victoryTitleEl = document.getElementById("victoryLevelTitle");
     const victoryCopyEl = document.getElementById("victoryLevelCopy");
+    const gameOverModalEl = document.getElementById("levelGameOverModal");
+    const gameOverReasonEl = document.getElementById("gameOverReason");
 
     const state = {
       active: true,
@@ -82,10 +85,13 @@
       nearPyrometer: false,
       panelOpen: false,
       selectedColor: null,
-      temperature: 82,
+      temperature: 76,
+      criticalTimer: 0,
       machineCalibrated: false,
       portalUnlocked: false,
       completed: false,
+      failed: false,
+      failureReason: "",
       time: 0
     };
 
@@ -94,6 +100,17 @@
         state.temperature >= TEMP_SAFE_MIN &&
         state.temperature <= TEMP_SAFE_MAX
       );
+    }
+
+    function isTempCritical() {
+      return state.temperature < 20 || state.temperature > 80;
+    }
+
+    function triggerFailure(reason) {
+      state.failed = true;
+      state.failureReason = reason;
+      state.panelOpen = false;
+      updateHud();
     }
 
     function isColorMatched() {
@@ -123,12 +140,23 @@
       }
       if (hudPromptBtn) {
         const showPrompt =
-          state.nearPyrometer && !state.panelOpen && !state.completed;
+          state.nearPyrometer &&
+          !state.panelOpen &&
+          !state.completed &&
+          !state.failed;
         hudPromptBtn.classList.toggle("is-visible", showPrompt);
       }
       if (pyroModalEl) {
         pyroModalEl.classList.toggle("is-open", state.panelOpen);
         pyroModalEl.setAttribute("aria-hidden", String(!state.panelOpen));
+        pyroModalEl.classList.remove("is-level3-colors");
+      }
+      if (gameOverModalEl) {
+        gameOverModalEl.classList.toggle("is-open", state.failed);
+        gameOverModalEl.setAttribute("aria-hidden", String(!state.failed));
+        if (state.failed && gameOverReasonEl) {
+          gameOverReasonEl.textContent = state.failureReason;
+        }
       }
       if (victoryModalEl) {
         victoryModalEl.classList.toggle("is-open", state.completed);
@@ -166,6 +194,10 @@
         if (isTempSafe()) {
           pyroCoreStatusEl.textContent = "Fragile Core: Protected & Stable";
           pyroCoreStatusEl.className = "core-status is-safe";
+        } else if (isTempCritical() && !state.machineCalibrated) {
+          const left = Math.max(0, CRITICAL_DANGER_DURATION - state.criticalTimer);
+          pyroCoreStatusEl.textContent = `CRITICAL! Core fails in ${left.toFixed(1)}s`;
+          pyroCoreStatusEl.className = "core-status is-unsafe";
         } else {
           pyroCoreStatusEl.textContent =
             state.temperature > TEMP_SAFE_MAX
@@ -235,10 +267,13 @@
       state.nearPyrometer = false;
       state.panelOpen = false;
       state.selectedColor = null;
-      state.temperature = 82;
+      state.temperature = 76;
+      state.criticalTimer = 0;
       state.machineCalibrated = false;
       state.portalUnlocked = false;
       state.completed = false;
+      state.failed = false;
+      state.failureReason = "";
       state.time = 0;
 
       if (player) {
@@ -247,8 +282,10 @@
         player.vx = 0;
         player.vy = 0;
         player.grounded = true;
+        player.groundPlatform = null;
         player.facing = 1;
         player.state = "idle";
+        player.defeatEmbers = [];
       }
 
       updateHud();
@@ -259,11 +296,27 @@
     }
 
     function update(dt, player) {
-      if (!state.active || !player || state.completed) {
+      if (!state.active || !player || state.completed || state.failed) {
         return;
       }
 
-      state.time += Math.min(dt, 0.05);
+      const step = Math.min(dt, 0.05);
+      state.time += step;
+
+      if (player.y > 605) {
+        triggerFailure("You fell below the workshop boundary.");
+        return;
+      }
+
+      if (!state.machineCalibrated && isTempCritical()) {
+        state.criticalTimer += step;
+        if (state.criticalTimer >= CRITICAL_DANGER_DURATION) {
+          triggerFailure("Fragile Core shattered from prolonged critical temperature.");
+          return;
+        }
+      } else {
+        state.criticalTimer = 0;
+      }
 
       // Objective 1: Move left and right
       const dx = Math.abs(player.x - state.lastPlayerX);
@@ -598,12 +651,33 @@
         });
       }
 
+      const btnGameOverRestart = document.getElementById("btnGameOverRestart");
+      if (btnGameOverRestart) {
+        btnGameOverRestart.addEventListener("click", () => {
+          btnGameOverRestart.blur();
+          if (state.active && typeof opts.onRequestRestart === "function") {
+            opts.onRequestRestart();
+          }
+        });
+      }
+
+      const btnGameOverMenu = document.getElementById("btnGameOverMenu");
+      if (btnGameOverMenu) {
+        btnGameOverMenu.addEventListener("click", () => {
+          btnGameOverMenu.blur();
+          if (state.active && typeof onReturnMenu === "function") {
+            onReturnMenu();
+          }
+        });
+      }
+
       window.addEventListener("keydown", (event) => {
         if (
           state.active &&
           event.key.toLowerCase() === "e" &&
           state.nearPyrometer &&
-          !state.completed
+          !state.completed &&
+          !state.failed
         ) {
           if (state.panelOpen) {
             closePyrometerPanel();
@@ -624,7 +698,8 @@
       update,
       render,
       isPanelOpen: () => state.panelOpen,
-      isCompleted: () => state.completed
+      isCompleted: () => state.completed,
+      isFailed: () => state.failed
     };
   }
 
