@@ -71,7 +71,10 @@
           <section class="menu-screen game-hud-screen" data-screen="game" aria-label="Level 1 The First Spark" aria-hidden="true">
             <div class="hud-top-bar">
               <div class="hud-objective-box">
-                <span id="hudStepBadge" class="hud-badge">OBJECTIVE 1/8</span>
+                <div class="hud-badge-row">
+                  <span id="hudStepBadge" class="hud-badge">OBJECTIVE 1/8</span>
+                  <span id="hudFilamentBadge" class="hud-filament-badge"></span>
+                </div>
                 <p id="hudObjectiveText" class="hud-objective-text">
                   Move left and right (A / D or Arrow Keys)
                 </p>
@@ -136,7 +139,11 @@
                   <button type="button" class="color-btn" data-pyro-set="3" data-pyro-color="yellow">
                     <span class="swatch swatch--yellow"></span> Yellow
                   </button>
+                  <button type="button" class="color-btn" data-pyro-set="3" data-pyro-color="green">
+                    <span class="swatch swatch--green"></span> Green
+                  </button>
                 </div>
+                <p class="pyro-key-hint">Press C or 1–4 to cycle filament colours</p>
 
                 <div class="pyro-temp-section">
                   <div class="temp-header">

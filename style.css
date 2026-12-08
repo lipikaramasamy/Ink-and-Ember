@@ -869,3 +869,37 @@ body {
 .pyro-hold-fill.is-complete {
   background: #6fcf7f;
 }
+
+.swatch--green { background: #3f9c5a; }
+
+.hud-badge-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.hud-filament-badge {
+  display: none;
+  align-items: center;
+  gap: 5px;
+  padding: 1px 8px;
+  font-size: 0.65rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: var(--ink-deep);
+  background: rgba(196, 154, 82, 0.25);
+  border: 1px solid var(--ink-brown);
+  border-radius: 999px;
+}
+
+.hud-filament-badge.is-visible {
+  display: inline-flex;
+}
+
+.pyro-key-hint {
+  margin-top: 6px;
+  font-size: 0.7rem;
+  font-style: italic;
+  color: var(--ink-muted);
+}

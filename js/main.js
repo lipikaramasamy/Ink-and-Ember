@@ -272,6 +272,9 @@
         if (activeLevel) {
           activeLevel.reset(player);
         }
+        if (app.Pyrometer && app.Pyrometer.updateSelectedColorHud) {
+          app.Pyrometer.updateSelectedColorHud(null);
+        }
         if (input) {
           input.reset();
         }
@@ -309,6 +312,9 @@
         const activeLevel = getActiveLevel();
         if (activeLevel) {
           activeLevel.reset(player);
+        }
+        if (app.Pyrometer && app.Pyrometer.updateSelectedColorHud) {
+          app.Pyrometer.updateSelectedColorHud(null);
         }
         if (input) {
           input.reset();

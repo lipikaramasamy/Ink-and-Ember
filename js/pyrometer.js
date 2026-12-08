@@ -14,7 +14,18 @@
     crimson: "#c94438",
     red: "#d94438",
     blue: "#3b7dd8",
-    yellow: "#e8b931"
+    yellow: "#e8b931",
+    green: "#3f9c5a"
+  };
+
+  const COLOR_LABELS = {
+    cobalt: "Cobalt",
+    amber: "Amber",
+    crimson: "Crimson",
+    red: "Red",
+    blue: "Blue",
+    yellow: "Yellow",
+    green: "Green"
   };
 
   const animCache = new Map();
@@ -328,6 +339,80 @@
     ctx.restore();
   }
 
+  /**
+   * Update the compact selected-filament indicator in the HUD.
+   * @param {string|null} colorId
+   */
+  function updateSelectedColorHud(colorId) {
+    const badge = document.getElementById("hudFilamentBadge");
+    if (!badge) {
+      return;
+    }
+    if (!colorId || !COLOR_HEX_MAP[colorId]) {
+      badge.classList.remove("is-visible");
+      badge.innerHTML = "";
+      return;
+    }
+    const label = COLOR_LABELS[colorId] || colorId;
+    badge.classList.add("is-visible");
+    badge.innerHTML = `<span class="swatch" style="background:${COLOR_HEX_MAP[colorId]}"></span> ${label}`;
+  }
+
+  /**
+   * Bind keyboard colour cycling (C / 1-4) and HUD sync when Pyrometer modal is open.
+   */
+  function bindColorControls() {
+    const modal = document.getElementById("pyrometerModal");
+    if (!modal) {
+      return;
+    }
+
+    function getVisibleColorButtons() {
+      return Array.from(modal.querySelectorAll("[data-pyro-color]")).filter(
+        (btn) => btn.offsetParent !== null
+      );
+    }
+
+    modal.addEventListener("click", (event) => {
+      const btn = event.target.closest("[data-pyro-color]");
+      if (btn) {
+        updateSelectedColorHud(btn.dataset.pyroColor);
+      }
+    });
+
+    window.addEventListener("keydown", (event) => {
+      if (!modal.classList.contains("is-open")) {
+        return;
+      }
+
+      const key = event.key.toLowerCase();
+      const buttons = getVisibleColorButtons();
+      if (buttons.length === 0) {
+        return;
+      }
+
+      if (key === "c") {
+        event.preventDefault();
+        const chosenIdx = buttons.findIndex((b) =>
+          b.classList.contains("is-chosen")
+        );
+        const nextIdx = (chosenIdx + 1) % buttons.length;
+        buttons[nextIdx].click();
+        return;
+      }
+
+      if (key >= "1" && key <= "4") {
+        const idx = Number(key) - 1;
+        if (buttons[idx]) {
+          event.preventDefault();
+          buttons[idx].click();
+        }
+      }
+    });
+  }
+
+  window.addEventListener("DOMContentLoaded", bindColorControls);
+
   app.Pyrometer = {
     createMachine,
     isPlayerNear,
@@ -337,6 +422,7 @@
     getOperatingState,
     showFeedbackToast,
     updateRegulationProgress,
+    updateSelectedColorHud,
     drawMachine
   };
 })((window.InkAndEmber = window.InkAndEmber || {}));
