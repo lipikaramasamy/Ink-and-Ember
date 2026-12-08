@@ -18,6 +18,7 @@
   };
 
   const animCache = new Map();
+  const successRingCache = new Map();
   let toastTimer = 0;
 
   /**
@@ -118,6 +119,31 @@
   }
 
   /**
+   * Update the shared modal's visible Kiln Regulation Progress bar.
+   * @param {object|null} machine
+   */
+  function updateRegulationProgress(machine) {
+    const wrap = document.getElementById("pyroHoldWrap");
+    const fill = document.getElementById("pyroHoldFill");
+    if (!wrap || !fill) {
+      return;
+    }
+
+    if (!machine || !machine.holdRequired || machine.holdRequired <= 0) {
+      wrap.classList.remove("is-visible");
+      fill.style.width = "0%";
+      return;
+    }
+
+    wrap.classList.add("is-visible");
+    const pct = machine.completed
+      ? 100
+      : Math.min(100, Math.round((machine.holdTimer / machine.holdRequired) * 100));
+    fill.style.width = `${pct}%`;
+    fill.classList.toggle("is-complete", Boolean(machine.completed));
+  }
+
+  /**
    * Render a glowing magical pyrometer machine with smooth activation animation,
    * operating state label, selected colour gem, kiln link line, and [E] cue.
    * @param {CanvasRenderingContext2D} ctx
@@ -142,6 +168,20 @@
     const targetLevel = machine.isOpen || machine.completed ? 1 : 0;
     const level = prevLevel + (targetLevel - prevLevel) * 0.16;
     animCache.set(key, level);
+
+    // Track kiln completion success ring animation (0 -> 1)
+    let ringState = successRingCache.get(key);
+    if (!ringState) {
+      ringState = { wasCompleted: Boolean(machine.completed), ring: 0 };
+    }
+    if (machine.completed && !ringState.wasCompleted) {
+      ringState.ring = 1;
+    }
+    ringState.wasCompleted = Boolean(machine.completed);
+    if (ringState.ring > 0) {
+      ringState.ring = Math.max(0, ringState.ring - 0.03);
+    }
+    successRingCache.set(key, ringState);
 
     ctx.save();
 
@@ -235,6 +275,35 @@
     ctx.arc(px, py - 47, 7 + level * 1.2, 0, Math.PI * 2);
     ctx.fill();
 
+    // Radial kiln regulation progress arc around dome
+    if (
+      machine.holdRequired > 0 &&
+      machine.holdTimer > 0 &&
+      !machine.completed
+    ) {
+      const progress = Math.min(1, machine.holdTimer / machine.holdRequired);
+      ctx.strokeStyle = "#6fcf7f";
+      ctx.lineWidth = 2.6;
+      ctx.beginPath();
+      ctx.arc(
+        px,
+        py - 47,
+        16,
+        -Math.PI * 0.5,
+        -Math.PI * 0.5 + Math.PI * 2 * progress
+      );
+      ctx.stroke();
+    }
+
+    // Expanding success ring when kiln regulation completes
+    if (ringState.ring > 0) {
+      ctx.strokeStyle = `rgba(111, 207, 127, ${ringState.ring})`;
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.arc(px, py - 42, 18 + (1 - ringState.ring) * 28, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+
     // Operating state label (IDLE / ACTIVE / REGULATING / CONNECTED)
     const stateLabel = opts.label || opState;
     ctx.fillStyle = opState === "CONNECTED" ? "#235c36" : "#241911";
@@ -267,6 +336,7 @@
     isColorMatched,
     getOperatingState,
     showFeedbackToast,
+    updateRegulationProgress,
     drawMachine
   };
 })((window.InkAndEmber = window.InkAndEmber || {}));

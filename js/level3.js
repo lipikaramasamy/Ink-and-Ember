@@ -284,6 +284,9 @@
       if (!state.active || state.openStationId === -1) {
         return;
       }
+      if (app.Pyrometer && app.Pyrometer.updateRegulationProgress) {
+        app.Pyrometer.updateRegulationProgress(null);
+      }
       const st = state.stations[state.openStationId];
       if (!st) {
         return;

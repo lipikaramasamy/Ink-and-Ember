@@ -127,6 +127,9 @@
       if (!state.active) {
         return;
       }
+      if (app.Pyrometer && app.Pyrometer.updateRegulationProgress) {
+        app.Pyrometer.updateRegulationProgress(null);
+      }
       if (hudStepBadgeEl) {
         const displayStep = state.completed
           ? OBJECTIVES.length
@@ -178,6 +181,9 @@
     function updatePyrometerPanelUi() {
       if (!state.active) {
         return;
+      }
+      if (app.Pyrometer && app.Pyrometer.updateRegulationProgress) {
+        app.Pyrometer.updateRegulationProgress(null);
       }
       if (pyroTargetPillEl) {
         pyroTargetPillEl.innerHTML =
@@ -370,6 +376,9 @@
     function render(ctx, vfxEnabled) {
       if (!state.active) {
         return;
+      }
+      if (app.Pyrometer && app.Pyrometer.updateRegulationProgress) {
+        app.Pyrometer.updateRegulationProgress(null);
       }
       const t = state.time;
 

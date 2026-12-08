@@ -346,6 +346,9 @@
       if (!st) {
         return;
       }
+      if (app.Pyrometer && app.Pyrometer.updateRegulationProgress) {
+        app.Pyrometer.updateRegulationProgress(st);
+      }
 
       if (pyroTargetPillEl) {
         pyroTargetPillEl.innerHTML = `<span class="swatch swatch--${st.targetColor}"></span> ${st.targetLabel}`;

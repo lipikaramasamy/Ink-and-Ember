@@ -235,6 +235,9 @@
       if (!state.active) {
         return;
       }
+      if (app.Pyrometer && app.Pyrometer.updateRegulationProgress) {
+        app.Pyrometer.updateRegulationProgress(null);
+      }
 
       updateBatteryHud(player);
 
@@ -291,6 +294,9 @@
     function updatePyrometerPanelUi() {
       if (!state.active) {
         return;
+      }
+      if (app.Pyrometer && app.Pyrometer.updateRegulationProgress) {
+        app.Pyrometer.updateRegulationProgress(null);
       }
       if (pyroTargetPillEl) {
         pyroTargetPillEl.innerHTML =
@@ -358,6 +364,9 @@
       if (!state.active) {
         return;
       }
+      if (app.Pyrometer && app.Pyrometer.updateRegulationProgress) {
+        app.Pyrometer.updateRegulationProgress(null);
+      }
       if (isColorMatched() && isTempSafe()) {
         state.machineCalibrated = true;
         state.portalUnlocked = true;
@@ -380,6 +389,9 @@
     function closePyrometerPanel() {
       if (!state.active) {
         return;
+      }
+      if (app.Pyrometer && app.Pyrometer.updateRegulationProgress) {
+        app.Pyrometer.updateRegulationProgress(null);
       }
       state.panelOpen = false;
       updateHud();
@@ -576,6 +588,9 @@
     function render(ctx, vfxEnabled) {
       if (!state.active) {
         return;
+      }
+      if (app.Pyrometer && app.Pyrometer.updateRegulationProgress) {
+        app.Pyrometer.updateRegulationProgress(null);
       }
       const t = state.time;
 

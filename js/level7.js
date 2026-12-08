@@ -312,6 +312,13 @@
       if (!state.active || !state.panelOpen) {
         return;
       }
+      if (app.Pyrometer && app.Pyrometer.updateRegulationProgress) {
+        app.Pyrometer.updateRegulationProgress({
+          holdRequired: PYROMETER.holdRequired,
+          holdTimer: state.holdTimer,
+          completed: state.machineCalibrated
+        });
+      }
       if (pyroTargetPillEl) {
         pyroTargetPillEl.innerHTML = `<span class="swatch swatch--${PYROMETER.targetColor}"></span> ${PYROMETER.targetLabel}`;
       }
