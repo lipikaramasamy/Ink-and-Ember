@@ -16,7 +16,7 @@
     { id: 6, title: "Blotting Storm", unlocked: false, completed: false },
     { id: 7, title: "Dual Energy", unlocked: false, completed: false },
     { id: 8, title: "The Broken Kiln", unlocked: false, completed: false },
-    { id: 9, title: "Crucible Ascent", unlocked: false, completed: false },
+    { id: 9, title: "Inkfall Citadel", unlocked: false, completed: false },
     { id: 10, title: "Heart of the Master Kiln", unlocked: false, completed: false }
   ];
 
@@ -250,7 +250,7 @@
       const target = PLANNED_LEVELS.find((l) => l.id === levelId && l.unlocked);
       if (target) {
         target.completed = true;
-        if (levelId >= 1 && levelId <= 8 && PLANNED_LEVELS[levelId]) {
+        if (levelId >= 1 && levelId <= 9 && PLANNED_LEVELS[levelId]) {
           PLANNED_LEVELS[levelId].unlocked = true;
         }
         renderLevels();
