@@ -235,6 +235,14 @@
       if (!state.active) {
         return;
       }
+      if (app.Pyrometer && app.Pyrometer.updateKilnHud) {
+        app.Pyrometer.updateKilnHud({
+          temperature: state.temperature,
+          safeMin: TEMP_SAFE_MIN,
+          safeMax: TEMP_SAFE_MAX,
+          completed: state.machineCalibrated
+        });
+      }
       if (app.Pyrometer && app.Pyrometer.updateRegulationProgress) {
         app.Pyrometer.updateRegulationProgress(null);
       }
@@ -294,6 +302,14 @@
     function updatePyrometerPanelUi() {
       if (!state.active) {
         return;
+      }
+      if (app.Pyrometer && app.Pyrometer.updateKilnHud) {
+        app.Pyrometer.updateKilnHud({
+          temperature: state.temperature,
+          safeMin: TEMP_SAFE_MIN,
+          safeMax: TEMP_SAFE_MAX,
+          completed: state.machineCalibrated
+        });
       }
       if (app.Pyrometer && app.Pyrometer.updateRegulationProgress) {
         app.Pyrometer.updateRegulationProgress(null);
@@ -364,6 +380,14 @@
       if (!state.active) {
         return;
       }
+      if (app.Pyrometer && app.Pyrometer.updateKilnHud) {
+        app.Pyrometer.updateKilnHud({
+          temperature: state.temperature,
+          safeMin: TEMP_SAFE_MIN,
+          safeMax: TEMP_SAFE_MAX,
+          completed: state.machineCalibrated
+        });
+      }
       if (app.Pyrometer && app.Pyrometer.updateRegulationProgress) {
         app.Pyrometer.updateRegulationProgress(null);
       }
@@ -389,6 +413,14 @@
     function closePyrometerPanel() {
       if (!state.active) {
         return;
+      }
+      if (app.Pyrometer && app.Pyrometer.updateKilnHud) {
+        app.Pyrometer.updateKilnHud({
+          temperature: state.temperature,
+          safeMin: TEMP_SAFE_MIN,
+          safeMax: TEMP_SAFE_MAX,
+          completed: state.machineCalibrated
+        });
       }
       if (app.Pyrometer && app.Pyrometer.updateRegulationProgress) {
         app.Pyrometer.updateRegulationProgress(null);
@@ -588,6 +620,14 @@
     function render(ctx, vfxEnabled) {
       if (!state.active) {
         return;
+      }
+      if (app.Pyrometer && app.Pyrometer.updateKilnHud) {
+        app.Pyrometer.updateKilnHud({
+          temperature: state.temperature,
+          safeMin: TEMP_SAFE_MIN,
+          safeMax: TEMP_SAFE_MAX,
+          completed: state.machineCalibrated
+        });
       }
       if (app.Pyrometer && app.Pyrometer.updateRegulationProgress) {
         app.Pyrometer.updateRegulationProgress(null);

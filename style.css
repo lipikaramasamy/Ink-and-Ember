@@ -920,3 +920,67 @@ body {
 .filament-pill.is-match-flash {
   box-shadow: 0 0 12px rgba(242, 159, 56, 0.55);
 }
+
+/* Live Kiln Temperature Gauge in HUD */
+.hud-kiln-gauge {
+  display: none;
+  align-items: center;
+  gap: 8px;
+  margin-top: 6px;
+  padding-top: 5px;
+  border-top: 1px solid rgba(74, 50, 34, 0.18);
+}
+
+.hud-kiln-gauge.is-visible {
+  display: flex;
+}
+
+.hud-kiln-label {
+  font-size: 0.66rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: var(--ink-brown);
+  min-width: 62px;
+}
+
+.hud-kiln-track {
+  position: relative;
+  flex: 1;
+  min-width: 72px;
+  height: 7px;
+  background: #2b1d14;
+  border: 1px solid var(--ink-deep);
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.hud-kiln-safe {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 42%;
+  width: 26%;
+  background: rgba(111, 207, 127, 0.35);
+}
+
+.hud-kiln-fill {
+  height: 100%;
+  width: 50%;
+  background: #e36446;
+  transition: width 140ms ease, background-color 140ms ease;
+}
+
+.hud-kiln-fill.is-safe {
+  background: #6fcf7f;
+}
+
+.hud-kiln-cue {
+  font-size: 0.64rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: #a12d1d;
+}
+
+.hud-kiln-cue.is-safe {
+  color: #2f6e3b;
+}

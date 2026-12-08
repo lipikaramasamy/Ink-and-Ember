@@ -238,6 +238,14 @@
       if (!state.active) {
         return;
       }
+      if (app.Pyrometer && app.Pyrometer.updateKilnHud) {
+        const hudStation =
+          state.stations[state.openStationId] ||
+          state.stations[state.nearbyStationId] ||
+          state.stations.find((s) => !s.completed) ||
+          state.stations[0];
+        app.Pyrometer.updateKilnHud(hudStation);
+      }
       updateBatteryHud(player);
 
       const done = completedCount();
@@ -392,6 +400,14 @@
     function closeStationModal() {
       if (!state.active) {
         return;
+      }
+      if (app.Pyrometer && app.Pyrometer.updateKilnHud) {
+        const hudStation =
+          state.stations[state.openStationId] ||
+          state.stations[state.nearbyStationId] ||
+          state.stations.find((s) => !s.completed) ||
+          state.stations[0];
+        app.Pyrometer.updateKilnHud(hudStation);
       }
       state.openStationId = -1;
       updateHud();
@@ -634,6 +650,14 @@
     function render(ctx, vfxEnabled) {
       if (!state.active) {
         return;
+      }
+      if (app.Pyrometer && app.Pyrometer.updateKilnHud) {
+        const hudStation =
+          state.stations[state.openStationId] ||
+          state.stations[state.nearbyStationId] ||
+          state.stations.find((s) => !s.completed) ||
+          state.stations[0];
+        app.Pyrometer.updateKilnHud(hudStation);
       }
       const t = state.time;
 

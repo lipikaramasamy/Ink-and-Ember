@@ -140,6 +140,53 @@
   }
 
   /**
+   * Update the live Kiln Temperature Gauge in the main HUD.
+   * @param {object|null} station
+   */
+  function updateKilnHud(station) {
+    const gauge = document.getElementById("hudKilnGauge");
+    const label = document.getElementById("hudTempLabel");
+    const safeEl = document.getElementById("hudTempSafe");
+    const fillEl = document.getElementById("hudTempFill");
+    const cueEl = document.getElementById("hudTempCue");
+    if (!gauge || !label || !safeEl || !fillEl || !cueEl) {
+      return;
+    }
+
+    if (!station || typeof station.temperature !== "number") {
+      gauge.classList.remove("is-visible");
+      return;
+    }
+
+    gauge.classList.add("is-visible");
+    const temp = Math.round(station.temperature);
+    const safeMin = typeof station.safeMin === "number" ? station.safeMin : 42;
+    const safeMax = typeof station.safeMax === "number" ? station.safeMax : 68;
+    const inSafe = temp >= safeMin && temp <= safeMax;
+    const isCritical = temp < 20 || temp > 80;
+
+    label.textContent = `KILN ${temp}°`;
+    safeEl.style.left = `${safeMin}%`;
+    safeEl.style.width = `${Math.max(4, safeMax - safeMin)}%`;
+    fillEl.style.width = `${Math.max(0, Math.min(100, temp))}%`;
+    fillEl.classList.toggle("is-safe", inSafe);
+
+    if (station.completed) {
+      cueEl.textContent = "STABLE ✓";
+      cueEl.className = "hud-kiln-cue is-safe";
+    } else if (inSafe) {
+      cueEl.textContent = "SAFE ✓";
+      cueEl.className = "hud-kiln-cue is-safe";
+    } else if (isCritical) {
+      cueEl.textContent = temp > safeMax ? "CRITICAL ↓" : "CRITICAL ↑";
+      cueEl.className = "hud-kiln-cue";
+    } else {
+      cueEl.textContent = temp > safeMax ? "COOL ↓" : "HEAT ↑";
+      cueEl.className = "hud-kiln-cue";
+    }
+  }
+
+  /**
    * Update the shared modal's visible Kiln Regulation Progress bar.
    * @param {object|null} machine
    */
@@ -459,6 +506,7 @@
     showFeedbackToast,
     updateRegulationProgress,
     updateSelectedColorHud,
+    updateKilnHud,
     drawMachine
   };
 })((window.InkAndEmber = window.InkAndEmber || {}));

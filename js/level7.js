@@ -241,6 +241,14 @@
       if (!state.active) {
         return;
       }
+      if (app.Pyrometer && app.Pyrometer.updateKilnHud) {
+        app.Pyrometer.updateKilnHud({
+          temperature: state.temperature,
+          safeMin: PYROMETER.safeMin,
+          safeMax: PYROMETER.safeMax,
+          completed: state.machineCalibrated
+        });
+      }
       updateBatteryHud(player);
 
       const gensDone = (state.gen1Active ? 1 : 0) + (state.gen2Active ? 1 : 0);
@@ -652,6 +660,14 @@
     function render(ctx, vfxEnabled) {
       if (!state.active) {
         return;
+      }
+      if (app.Pyrometer && app.Pyrometer.updateKilnHud) {
+        app.Pyrometer.updateKilnHud({
+          temperature: state.temperature,
+          safeMin: PYROMETER.safeMin,
+          safeMax: PYROMETER.safeMax,
+          completed: state.machineCalibrated
+        });
       }
       const t = state.time;
 
