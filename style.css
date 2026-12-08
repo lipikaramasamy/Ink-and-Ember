@@ -1015,3 +1015,9 @@ body {
 .hud-core-state.is-low {
   color: #a12d1d;
 }
+
+/* Steady glow when active kiln is regulated */
+.hud-kiln-gauge.is-regulated {
+  border-top-color: rgba(111, 207, 127, 0.55);
+  box-shadow: 0 0 8px rgba(111, 207, 127, 0.2);
+}

@@ -235,34 +235,34 @@
     }
 
     if (!station || typeof station.temperature !== "number") {
-      gauge.classList.remove("is-visible");
+      gauge.classList.remove("is-visible", "is-regulated");
       return;
     }
 
     gauge.classList.add("is-visible");
+    gauge.classList.toggle("is-regulated", Boolean(station.completed));
     const temp = Math.round(station.temperature);
     const safeMin = typeof station.safeMin === "number" ? station.safeMin : 42;
     const safeMax = typeof station.safeMax === "number" ? station.safeMax : 68;
     const inSafe = temp >= safeMin && temp <= safeMax;
-    const isCritical = temp < 20 || temp > 80;
 
-    label.textContent = `KILN ${temp}°`;
+    label.textContent = `KILN ${temp}° (${safeMin}–${safeMax}°)`;
     safeEl.style.left = `${safeMin}%`;
     safeEl.style.width = `${Math.max(4, safeMax - safeMin)}%`;
     fillEl.style.width = `${Math.max(0, Math.min(100, temp))}%`;
-    fillEl.classList.toggle("is-safe", inSafe);
+    fillEl.classList.toggle("is-safe", inSafe || Boolean(station.completed));
 
     if (station.completed) {
-      cueEl.textContent = "STABLE ✓";
+      cueEl.textContent = "Kiln regulated • Core protected ✓";
       cueEl.className = "hud-kiln-cue is-safe";
     } else if (inSafe) {
-      cueEl.textContent = "SAFE ✓";
+      cueEl.textContent = "Temperature stable ✓";
       cueEl.className = "hud-kiln-cue is-safe";
-    } else if (isCritical) {
-      cueEl.textContent = temp > safeMax ? "CRITICAL ↓" : "CRITICAL ↑";
+    } else if (temp < safeMin) {
+      cueEl.textContent = "Temperature too low ↑";
       cueEl.className = "hud-kiln-cue";
     } else {
-      cueEl.textContent = temp > safeMax ? "COOL ↓" : "HEAT ↑";
+      cueEl.textContent = "Temperature too high ↓";
       cueEl.className = "hud-kiln-cue";
     }
   }
@@ -278,7 +278,7 @@
       return;
     }
 
-    if (!machine || !machine.holdRequired || machine.holdRequired <= 0) {
+    if (!machine) {
       wrap.classList.remove("is-visible");
       fill.style.width = "0%";
       return;
@@ -291,7 +291,9 @@
     wrap.classList.add("is-visible");
     const pct = machine.completed
       ? 100
-      : Math.min(100, Math.round((machine.holdTimer / machine.holdRequired) * 100));
+      : machine.holdRequired && machine.holdRequired > 0
+        ? Math.min(100, Math.round((machine.holdTimer / machine.holdRequired) * 100))
+        : 0;
     fill.style.width = `${pct}%`;
     fill.classList.toggle("is-complete", Boolean(machine.completed));
   }
