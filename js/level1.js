@@ -332,9 +332,17 @@
       }
 
       // Objective 3: Reach the Pyrometer Machine
-      const distPyroX = Math.abs(player.x - PYROMETER.x);
-      const distPyroY = Math.abs(player.y - PYROMETER.y);
-      state.nearPyrometer = distPyroX < 68 && distPyroY < 48;
+      const pyroMachine = {
+        id: 0,
+        x: PYROMETER.x,
+        y: PYROMETER.y,
+        radiusX: 68,
+        radiusY: 48
+      };
+      state.nearPyrometer = app.Pyrometer
+        ? app.Pyrometer.isPlayerNear(pyroMachine, player)
+        : Math.abs(player.x - PYROMETER.x) < 68 &&
+          Math.abs(player.y - PYROMETER.y) < 48;
 
       if (state.stepIndex >= 2 && state.nearPyrometer) {
         advanceStepTo(3);
@@ -384,6 +392,25 @@
     }
 
     function drawPyrometerMachine(ctx, t, vfxEnabled) {
+      if (app.Pyrometer && typeof app.Pyrometer.drawMachine === "function") {
+        app.Pyrometer.drawMachine(
+          ctx,
+          {
+            id: 0,
+            x: PYROMETER.x,
+            y: PYROMETER.y,
+            targetHex: "#f29f38",
+            isOpen: state.panelOpen,
+            completed: state.machineCalibrated
+          },
+          t,
+          {
+            vfxEnabled,
+            isNear: state.nearPyrometer
+          }
+        );
+        return;
+      }
       const px = PYROMETER.x;
       const py = PYROMETER.y;
 

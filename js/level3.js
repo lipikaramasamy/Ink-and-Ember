@@ -517,10 +517,13 @@
       // Check nearby station
       state.nearbyStationId = -1;
       for (const st of state.stations) {
-        if (
-          Math.abs(player.x - st.x) < 62 &&
-          Math.abs(player.y - st.y) < 46
-        ) {
+        const isNear = app.Pyrometer
+          ? app.Pyrometer.isPlayerNear(
+              { x: st.x, y: st.y, radiusX: 62, radiusY: 46 },
+              player
+            )
+          : Math.abs(player.x - st.x) < 62 && Math.abs(player.y - st.y) < 46;
+        if (isNear) {
           state.nearbyStationId = st.id;
           if (state.stepIndex < 1) {
             state.stepIndex = 1;
@@ -627,6 +630,30 @@
     }
 
     function drawStation(ctx, st, t, vfxEnabled) {
+      if (app.Pyrometer && typeof app.Pyrometer.drawMachine === "function") {
+        app.Pyrometer.drawMachine(
+          ctx,
+          {
+            id: st.id,
+            x: st.x,
+            y: st.y,
+            targetHex: st.targetHex,
+            isOpen: state.openStationId === st.id,
+            completed: st.completed
+          },
+          t,
+          {
+            vfxEnabled,
+            isNear: state.nearbyStationId === st.id,
+            label: st.completed
+              ? "DONE"
+              : state.openStationId === st.id
+                ? "ACTIVE"
+                : st.targetLabel.toUpperCase()
+          }
+        );
+        return;
+      }
       const px = st.x;
       const py = st.y;
 
