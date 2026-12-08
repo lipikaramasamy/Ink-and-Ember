@@ -153,7 +153,9 @@
         pauseTimer: 0
       }
     ];
-    return app.Hazards ? app.Hazards.init(raw) : raw;
+    return app.Hazards
+      ? app.Hazards.init(raw, { safeDuration: 1.6, warningDuration: 0.9, activeDuration: 3.6 })
+      : raw;
   }
 
   function createStormMotes() {

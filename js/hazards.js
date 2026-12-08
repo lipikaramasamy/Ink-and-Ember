@@ -20,13 +20,26 @@
    * @param {number} index
    * @returns {object}
    */
-  function normalizeHazard(h, index) {
+  function normalizeHazard(h, index, cyclePreset) {
+    const preset = cyclePreset || DEFAULT_CYCLE;
     const safeDuration =
-      typeof h.safeDuration === "number" ? h.safeDuration : DEFAULT_CYCLE.safeDuration;
+      typeof h.safeDuration === "number"
+        ? h.safeDuration
+        : typeof preset.safeDuration === "number"
+          ? preset.safeDuration
+          : DEFAULT_CYCLE.safeDuration;
     const warningDuration =
-      typeof h.warningDuration === "number" ? h.warningDuration : DEFAULT_CYCLE.warningDuration;
+      typeof h.warningDuration === "number"
+        ? h.warningDuration
+        : typeof preset.warningDuration === "number"
+          ? preset.warningDuration
+          : DEFAULT_CYCLE.warningDuration;
     const activeDuration =
-      typeof h.activeDuration === "number" ? h.activeDuration : DEFAULT_CYCLE.activeDuration;
+      typeof h.activeDuration === "number"
+        ? h.activeDuration
+        : typeof preset.activeDuration === "number"
+          ? preset.activeDuration
+          : DEFAULT_CYCLE.activeDuration;
     const totalCycle = safeDuration + warningDuration + activeDuration;
     const stagger =
       typeof h.phaseOffset === "number"
@@ -58,6 +71,8 @@
       warningDuration,
       activeDuration,
       cycleTimer: stagger,
+      hitCooldown: 0,
+      inContact: false,
       state: h.alwaysActive ? "active" : computeState(stagger, safeDuration, warningDuration, activeDuration)
     });
   }
@@ -78,15 +93,16 @@
   }
 
   /**
-   * Initialize an array of hazard configs.
+   * Initialize an array of hazard configs with an optional level cycle preset.
    * @param {Array<object>} hazards
+   * @param {{ safeDuration?: number, warningDuration?: number, activeDuration?: number }} [cyclePreset]
    * @returns {Array<object>}
    */
-  function initHazards(hazards) {
+  function initHazards(hazards, cyclePreset) {
     if (!Array.isArray(hazards)) {
       return [];
     }
-    return hazards.map((h, idx) => normalizeHazard(h, idx));
+    return hazards.map((h, idx) => normalizeHazard(h, idx, cyclePreset));
   }
 
   /**
@@ -99,12 +115,21 @@
       return;
     }
 
+    const step = Math.min(Math.max(Number(dt) || 0, 0), 0.05);
+    if (step <= 0) {
+      return;
+    }
+
     for (const h of hazards) {
+      if (h.hitCooldown > 0) {
+        h.hitCooldown = Math.max(0, h.hitCooldown - step);
+      }
+
       // Advance state cycle unless locked active
       if (!h.alwaysActive) {
         const total = h.safeDuration + h.warningDuration + h.activeDuration;
         if (total > 0) {
-          h.cycleTimer = (h.cycleTimer + dt) % total;
+          h.cycleTimer = (h.cycleTimer + step) % total;
           h.state = computeState(
             h.cycleTimer,
             h.safeDuration,
@@ -122,12 +147,12 @@
       }
 
       if (h.pauseTimer > 0) {
-        h.pauseTimer = Math.max(0, h.pauseTimer - dt);
+        h.pauseTimer = Math.max(0, h.pauseTimer - step);
         continue;
       }
 
       if (h.axis === "y") {
-        h.y += h.dir * h.speed * dt;
+        h.y += h.dir * h.speed * step;
         if (h.y >= h.max) {
           h.y = h.max;
           h.dir = -1;
@@ -138,7 +163,7 @@
           h.pauseTimer = 0.4;
         }
       } else {
-        h.x += h.dir * h.speed * dt;
+        h.x += h.dir * h.speed * step;
         if (h.x >= h.max) {
           h.x = h.max;
           h.dir = -1;
@@ -178,21 +203,31 @@
     }
 
     const box = app.Platforms.getPlayerBounds(player);
+    let hit = false;
     for (const h of hazards) {
       if (h.state !== "active") {
+        h.inContact = false;
         continue;
       }
       const hb = getHazardBounds(h);
-      if (
+      const overlaps =
         box.right > hb.left &&
         box.left < hb.right &&
         box.bottom > hb.top &&
-        box.top < hb.bottom
-      ) {
-        return true;
+        box.top < hb.bottom;
+
+      if (!overlaps) {
+        h.inContact = false;
+        continue;
+      }
+
+      if (!h.inContact && !(h.hitCooldown > 0)) {
+        h.inContact = true;
+        h.hitCooldown = 0.45;
+        hit = true;
       }
     }
-    return false;
+    return hit;
   }
 
   /**

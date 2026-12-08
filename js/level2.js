@@ -92,7 +92,9 @@
         pauseTimer: 0
       }
     ];
-    return app.Hazards ? app.Hazards.init(raw) : raw;
+    return app.Hazards
+      ? app.Hazards.init(raw, { safeDuration: 2.4, warningDuration: 1.15, activeDuration: 2.8 })
+      : raw;
   }
 
   function createLevel2Controller(options) {
