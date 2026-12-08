@@ -30,6 +30,7 @@
   const DASH = {
     speed: 540,
     duration: 0.16,
+    cooldown: 0.22,
     cost: 50,
     rechargeRate: 18
   };
@@ -66,9 +67,11 @@
       state: "idle",
       animTime: 0,
       dashTimer: 0,
+      dashCooldown: 0,
       dashUsedCount: 0,
       batteries: [100, 100],
       dashTrail: [],
+      dashEmbers: [],
       defeatEmbers: [],
       pose: {
         bodyY: 0,
@@ -218,14 +221,33 @@
     const allowDash = Boolean(
       controls && typeof controls === "object" && controls.allowDash
     );
+    const dashDuration =
+      controls && typeof controls === "object" && typeof controls.dashDuration === "number" && controls.dashDuration > 0
+        ? controls.dashDuration
+        : DASH.duration;
+    const dashCooldown =
+      controls && typeof controls === "object" && typeof controls.dashCooldown === "number" && controls.dashCooldown >= 0
+        ? controls.dashCooldown
+        : DASH.cooldown;
     const activePlatforms = Array.isArray(platforms)
       ? platforms
       : app.Platforms
         ? app.Platforms.DEFAULT_PLATFORMS
         : [];
 
-    // Trigger dash if allowed and at least one battery has >= DASH.cost
-    if (allowDash && dashPressed && player.dashTimer <= 0) {
+    if (typeof player.dashCooldown !== "number") {
+      player.dashCooldown = 0;
+    }
+    if (!Array.isArray(player.dashEmbers)) {
+      player.dashEmbers = [];
+    }
+
+    if (player.dashTimer <= 0 && player.dashCooldown > 0) {
+      player.dashCooldown = Math.max(0, player.dashCooldown - step);
+    }
+
+    // Trigger dash if allowed, off cooldown, and at least one battery has >= DASH.cost
+    if (allowDash && dashPressed && player.dashTimer <= 0 && player.dashCooldown <= 0) {
       let batteryIdx = -1;
       if (player.batteries[0] >= DASH.cost) {
         batteryIdx = 0;
@@ -234,8 +256,9 @@
       }
 
       if (batteryIdx !== -1) {
-        player.batteries[batteryIdx] -= DASH.cost;
-        player.dashTimer = DASH.duration;
+        player.batteries[batteryIdx] = Math.max(0, player.batteries[batteryIdx] - DASH.cost);
+        player.dashTimer = dashDuration;
+        player.dashCooldown = dashCooldown;
         player.dashUsedCount += 1;
         if (axis !== 0) {
           player.facing = axis > 0 ? 1 : -1;
@@ -261,9 +284,24 @@
       player.dashTimer = Math.max(0, player.dashTimer - step);
       player.vx = player.facing * DASH.speed;
       player.vy = 0;
-      player.dashTrail.push({ x: player.x, y: player.y, alpha: 0.55 });
-      if (player.dashTrail.length > 5) {
+      player.dashTrail.push({
+        x: player.x,
+        y: player.y,
+        facing: player.facing,
+        alpha: 0.58
+      });
+      if (player.dashTrail.length > 6) {
         player.dashTrail.shift();
+      }
+      if (player.dashEmbers.length < 14) {
+        player.dashEmbers.push({
+          x: player.x - player.facing * 6,
+          y: player.y - 14 - Math.random() * 24,
+          vx: -player.facing * (45 + Math.random() * 75),
+          vy: (Math.random() - 0.5) * 42 - 14,
+          radius: 1.5 + Math.random() * 1.6,
+          alpha: 0.85
+        });
       }
     } else {
       // Fade out dash trail
@@ -292,6 +330,19 @@
           ? MOVEMENT.deceleration
           : MOVEMENT.airDeceleration;
         player.vx = moveToward(player.vx, 0, decel * step);
+      }
+    }
+
+    // Update dash ember particles
+    if (player.dashEmbers.length > 0) {
+      for (let i = player.dashEmbers.length - 1; i >= 0; i--) {
+        const ember = player.dashEmbers[i];
+        ember.x += ember.vx * step;
+        ember.y += ember.vy * step;
+        ember.alpha -= step * 3.2;
+        if (ember.alpha <= 0) {
+          player.dashEmbers.splice(i, 1);
+        }
       }
     }
 
@@ -484,13 +535,42 @@
     const p = player.pose;
     const t = player.animTime;
 
-    // Subtle dash afterimage trail
+    // Subtle ink-streak trail & ember particles during dashing
     if (Array.isArray(player.dashTrail) && player.dashTrail.length > 0) {
       ctx.save();
       for (const ghost of player.dashTrail) {
-        ctx.fillStyle = `rgba(217, 107, 39, ${ghost.alpha * 0.45})`;
+        const dir = ghost.facing || player.facing || 1;
+        // Ink brush streak behind the player
+        ctx.strokeStyle = `rgba(34, 24, 18, ${ghost.alpha * 0.42})`;
+        ctx.lineCap = "round";
+        ctx.lineWidth = 5;
         ctx.beginPath();
-        ctx.ellipse(ghost.x, ghost.y - 26, 9, 20, 0, 0, Math.PI * 2);
+        ctx.moveTo(ghost.x, ghost.y - 28);
+        ctx.lineTo(ghost.x - dir * 20, ghost.y - 26);
+        ctx.stroke();
+
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.moveTo(ghost.x - dir * 2, ghost.y - 17);
+        ctx.lineTo(ghost.x - dir * 16, ghost.y - 16);
+        ctx.stroke();
+
+        // Warm ember afterimage core
+        ctx.fillStyle = `rgba(217, 107, 39, ${ghost.alpha * 0.36})`;
+        ctx.beginPath();
+        ctx.ellipse(ghost.x, ghost.y - 26, 8, 19, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    if (vfxEnabled && Array.isArray(player.dashEmbers) && player.dashEmbers.length > 0) {
+      ctx.save();
+      for (const e of player.dashEmbers) {
+        ctx.globalAlpha = Math.max(0, e.alpha);
+        ctx.fillStyle = e.radius > 2.2 ? "#f5c16c" : "#e87e32";
+        ctx.beginPath();
+        ctx.arc(e.x, e.y, e.radius, 0, Math.PI * 2);
         ctx.fill();
       }
       ctx.restore();
