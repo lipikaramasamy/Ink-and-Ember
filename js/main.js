@@ -17,6 +17,7 @@
     let level5 = null;
     let level6 = null;
     let level7 = null;
+    let level8 = null;
     let activeLevelId = 1;
     let wasGameActive = false;
 
@@ -37,6 +38,9 @@
     let rafId = 0;
 
     function getActiveLevel() {
+      if (activeLevelId === 8) {
+        return level8;
+      }
       if (activeLevelId === 7) {
         return level7;
       }
@@ -56,7 +60,7 @@
     }
 
     function selectActiveLevel(levelId) {
-      activeLevelId = [1, 2, 3, 4, 5, 6, 7].includes(levelId) ? levelId : 1;
+      activeLevelId = [1, 2, 3, 4, 5, 6, 7, 8].includes(levelId) ? levelId : 1;
       if (level1 && typeof level1.setActive === "function") {
         level1.setActive(activeLevelId === 1);
       }
@@ -77,6 +81,9 @@
       }
       if (level7 && typeof level7.setActive === "function") {
         level7.setActive(activeLevelId === 7);
+      }
+      if (level8 && typeof level8.setActive === "function") {
+        level8.setActive(activeLevelId === 8);
       }
     }
 
@@ -192,7 +199,7 @@
           activeLevel &&
           typeof activeLevel.updatePlatforms === "function"
         ) {
-          activeLevel.updatePlatforms(dt);
+          activeLevel.updatePlatforms(dt, player);
         }
 
         if (player && app.Player && typeof app.Player.update === "function") {
@@ -346,6 +353,15 @@
             input.reset();
           }
           renderFrame();
+        } else if (activeLevelId === 7) {
+          selectActiveLevel(8);
+          if (level8) {
+            level8.reset(player);
+          }
+          if (input) {
+            input.reset();
+          }
+          renderFrame();
         } else if (menuController && menuController.navigateTo) {
           menuController.navigateTo("levels");
         }
@@ -377,6 +393,9 @@
     }
     if (app.Level7 && typeof app.Level7.create === "function") {
       level7 = app.Level7.create(sharedCallbacks);
+    }
+    if (app.Level8 && typeof app.Level8.create === "function") {
+      level8 = app.Level8.create(sharedCallbacks);
     }
     selectActiveLevel(1);
 
