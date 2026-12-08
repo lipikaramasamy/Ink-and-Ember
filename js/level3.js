@@ -476,6 +476,14 @@
       }
 
       for (const st of state.stations) {
+        if (
+          app.Pyrometer &&
+          app.Pyrometer.updateCoreIntegrity &&
+          app.Pyrometer.updateCoreIntegrity(st, step, { warningDrain: 1.6 })
+        ) {
+          triggerFailure(`${st.name} Core integrity reached 0%.`);
+          return;
+        }
         if (!st.completed && isStationTempCritical(st)) {
           st.criticalTimer = (st.criticalTimer || 0) + step;
           if (st.criticalTimer >= CRITICAL_DANGER_DURATION) {

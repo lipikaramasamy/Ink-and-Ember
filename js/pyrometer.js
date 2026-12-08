@@ -140,10 +140,91 @@
   }
 
   /**
+   * Update a station's fragile core integrity based on kiln temperature.
+   * Recovers in safe zone, drains gently in warning zone, drains rapidly in critical.
+   * @param {object} station
+   * @param {number} dt
+   * @param {{ criticalDrain?: number, warningDrain?: number, recoverRate?: number }} [opts]
+   * @returns {boolean} True if core integrity reached 0
+   */
+  function updateCoreIntegrity(station, dt, opts) {
+    if (!station) {
+      return false;
+    }
+    if (typeof station.coreIntegrity !== "number") {
+      station.coreIntegrity = 100;
+    }
+
+    const cfg = opts || {};
+    const recoverRate = typeof cfg.recoverRate === "number" ? cfg.recoverRate : 16;
+    const warningDrain = typeof cfg.warningDrain === "number" ? cfg.warningDrain : 3.2;
+    const criticalDrain = typeof cfg.criticalDrain === "number" ? cfg.criticalDrain : 22;
+
+    if (station.completed) {
+      station.coreIntegrity = Math.min(100, station.coreIntegrity + 30 * dt);
+      return false;
+    }
+
+    const safeMin = typeof station.safeMin === "number" ? station.safeMin : 42;
+    const safeMax = typeof station.safeMax === "number" ? station.safeMax : 68;
+    const temp = typeof station.temperature === "number" ? station.temperature : 50;
+
+    if (temp >= safeMin && temp <= safeMax) {
+      station.coreIntegrity = Math.min(100, station.coreIntegrity + recoverRate * dt);
+    } else if (temp < 20 || temp > 80) {
+      station.coreIntegrity = Math.max(0, station.coreIntegrity - criticalDrain * dt);
+    } else {
+      station.coreIntegrity = Math.max(0, station.coreIntegrity - warningDrain * dt);
+    }
+
+    return station.coreIntegrity <= 0;
+  }
+
+  /**
+   * Update the live Core Integrity bar in the HUD.
+   * @param {object|null} station
+   */
+  function updateCoreHud(station) {
+    const gauge = document.getElementById("hudCoreGauge");
+    const label = document.getElementById("hudCoreLabel");
+    const fill = document.getElementById("hudCoreFill");
+    const stateEl = document.getElementById("hudCoreState");
+    if (!gauge || !label || !fill || !stateEl) {
+      return;
+    }
+
+    if (!station) {
+      gauge.classList.remove("is-visible");
+      return;
+    }
+
+    gauge.classList.add("is-visible");
+    const integrity = Math.round(
+      typeof station.coreIntegrity === "number" ? station.coreIntegrity : 100
+    );
+    label.textContent = `CORE ${integrity}%`;
+    fill.style.width = `${Math.max(0, Math.min(100, integrity))}%`;
+    fill.classList.toggle("is-low", integrity < 35);
+    fill.classList.toggle("is-safe", integrity >= 65);
+
+    if (station.completed) {
+      stateEl.textContent = "PROTECTED ✓";
+      stateEl.className = "hud-core-state is-safe";
+    } else if (integrity < 35) {
+      stateEl.textContent = "LOW!";
+      stateEl.className = "hud-core-state is-low";
+    } else {
+      stateEl.textContent = "STABLE";
+      stateEl.className = "hud-core-state";
+    }
+  }
+
+  /**
    * Update the live Kiln Temperature Gauge in the main HUD.
    * @param {object|null} station
    */
   function updateKilnHud(station) {
+    updateCoreHud(station);
     const gauge = document.getElementById("hudKilnGauge");
     const label = document.getElementById("hudTempLabel");
     const safeEl = document.getElementById("hudTempSafe");
@@ -506,6 +587,8 @@
     showFeedbackToast,
     updateRegulationProgress,
     updateSelectedColorHud,
+    updateCoreIntegrity,
+    updateCoreHud,
     updateKilnHud,
     drawMachine
   };

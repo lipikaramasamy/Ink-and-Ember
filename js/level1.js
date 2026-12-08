@@ -86,6 +86,7 @@
       panelOpen: false,
       selectedColor: null,
       temperature: 76,
+      coreIntegrity: 100,
       criticalTimer: 0,
       machineCalibrated: false,
       portalUnlocked: false,
@@ -130,6 +131,7 @@
       if (app.Pyrometer && app.Pyrometer.updateKilnHud) {
         app.Pyrometer.updateKilnHud({
           temperature: state.temperature,
+          coreIntegrity: state.coreIntegrity,
           safeMin: TEMP_SAFE_MIN,
           safeMax: TEMP_SAFE_MAX,
           completed: state.machineCalibrated
@@ -193,6 +195,7 @@
       if (app.Pyrometer && app.Pyrometer.updateKilnHud) {
         app.Pyrometer.updateKilnHud({
           temperature: state.temperature,
+          coreIntegrity: state.coreIntegrity,
           safeMin: TEMP_SAFE_MIN,
           safeMax: TEMP_SAFE_MAX,
           completed: state.machineCalibrated
@@ -290,6 +293,7 @@
       state.panelOpen = false;
       state.selectedColor = null;
       state.temperature = 76;
+      state.coreIntegrity = 100;
       state.criticalTimer = 0;
       state.machineCalibrated = false;
       state.portalUnlocked = false;
@@ -328,6 +332,24 @@
       if (player.y > 605) {
         triggerFailure("You fell below the workshop boundary.");
         return;
+      }
+
+      if (app.Pyrometer && app.Pyrometer.updateCoreIntegrity) {
+        const coreProxy = {
+          temperature: state.temperature,
+          coreIntegrity: state.coreIntegrity,
+          safeMin: TEMP_SAFE_MIN,
+          safeMax: TEMP_SAFE_MAX,
+          completed: state.machineCalibrated
+        };
+        const shattered = app.Pyrometer.updateCoreIntegrity(coreProxy, step, {
+          warningDrain: 1.5
+        });
+        state.coreIntegrity = coreProxy.coreIntegrity;
+        if (shattered) {
+          triggerFailure("Fragile Core integrity reached 0%.");
+          return;
+        }
       }
 
       if (!state.machineCalibrated && isTempCritical()) {
@@ -396,6 +418,7 @@
       if (app.Pyrometer && app.Pyrometer.updateKilnHud) {
         app.Pyrometer.updateKilnHud({
           temperature: state.temperature,
+          coreIntegrity: state.coreIntegrity,
           safeMin: TEMP_SAFE_MIN,
           safeMax: TEMP_SAFE_MAX,
           completed: state.machineCalibrated

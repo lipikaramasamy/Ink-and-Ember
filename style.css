@@ -984,3 +984,34 @@ body {
 .hud-kiln-cue.is-safe {
   color: #2f6e3b;
 }
+
+/* Core Integrity HUD bar */
+.hud-core-fill {
+  height: 100%;
+  width: 100%;
+  background: #d98b27;
+  transition: width 120ms linear, background-color 140ms ease;
+}
+
+.hud-core-fill.is-safe {
+  background: #6fcf7f;
+}
+
+.hud-core-fill.is-low {
+  background: #c94438;
+}
+
+.hud-core-state {
+  font-size: 0.64rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: var(--ink-brown);
+}
+
+.hud-core-state.is-safe {
+  color: #2f6e3b;
+}
+
+.hud-core-state.is-low {
+  color: #a12d1d;
+}

@@ -700,6 +700,14 @@
         : state.stations;
 
       for (const st of activeList) {
+        if (
+          app.Pyrometer &&
+          app.Pyrometer.updateCoreIntegrity &&
+          app.Pyrometer.updateCoreIntegrity(st, step, { warningDrain: 1.5 })
+        ) {
+          triggerFailure(`${st.name} integrity reached 0%.`);
+          return;
+        }
         if (st.completed) {
           continue;
         }

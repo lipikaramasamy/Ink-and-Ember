@@ -125,6 +125,7 @@
       panelOpen: false,
       selectedColor: null,
       temperature: 78,
+      coreIntegrity: 100,
       criticalTimer: 0,
       machineCalibrated: false,
       portalUnlocked: false,
@@ -195,6 +196,7 @@
       if (app.Pyrometer && app.Pyrometer.updateKilnHud) {
         app.Pyrometer.updateKilnHud({
           temperature: state.temperature,
+          coreIntegrity: state.coreIntegrity,
           safeMin: TEMP_SAFE_MIN,
           safeMax: TEMP_SAFE_MAX,
           completed: state.machineCalibrated
@@ -262,6 +264,7 @@
       if (app.Pyrometer && app.Pyrometer.updateKilnHud) {
         app.Pyrometer.updateKilnHud({
           temperature: state.temperature,
+          coreIntegrity: state.coreIntegrity,
           safeMin: TEMP_SAFE_MIN,
           safeMax: TEMP_SAFE_MAX,
           completed: state.machineCalibrated
@@ -335,6 +338,7 @@
       if (app.Pyrometer && app.Pyrometer.updateKilnHud) {
         app.Pyrometer.updateKilnHud({
           temperature: state.temperature,
+          coreIntegrity: state.coreIntegrity,
           safeMin: TEMP_SAFE_MIN,
           safeMax: TEMP_SAFE_MAX,
           completed: state.machineCalibrated
@@ -369,6 +373,7 @@
       if (app.Pyrometer && app.Pyrometer.updateKilnHud) {
         app.Pyrometer.updateKilnHud({
           temperature: state.temperature,
+          coreIntegrity: state.coreIntegrity,
           safeMin: TEMP_SAFE_MIN,
           safeMax: TEMP_SAFE_MAX,
           completed: state.machineCalibrated
@@ -394,6 +399,7 @@
       state.panelOpen = false;
       state.selectedColor = null;
       state.temperature = 78;
+      state.coreIntegrity = 100;
       state.criticalTimer = 0;
       state.machineCalibrated = false;
       state.portalUnlocked = false;
@@ -483,6 +489,24 @@
         return;
       }
 
+      if (app.Pyrometer && app.Pyrometer.updateCoreIntegrity) {
+        const coreProxy = {
+          temperature: state.temperature,
+          coreIntegrity: state.coreIntegrity,
+          safeMin: TEMP_SAFE_MIN,
+          safeMax: TEMP_SAFE_MAX,
+          completed: state.machineCalibrated
+        };
+        const shattered = app.Pyrometer.updateCoreIntegrity(coreProxy, step, {
+          warningDrain: 2.0
+        });
+        state.coreIntegrity = coreProxy.coreIntegrity;
+        if (shattered) {
+          triggerFailure("Fragile Core integrity reached 0%.");
+          return;
+        }
+      }
+
       if (!state.machineCalibrated && isTempCritical()) {
         state.criticalTimer += step;
         if (state.criticalTimer >= CRITICAL_DANGER_DURATION) {
@@ -542,6 +566,7 @@
       if (app.Pyrometer && app.Pyrometer.updateKilnHud) {
         app.Pyrometer.updateKilnHud({
           temperature: state.temperature,
+          coreIntegrity: state.coreIntegrity,
           safeMin: TEMP_SAFE_MIN,
           safeMax: TEMP_SAFE_MAX,
           completed: state.machineCalibrated

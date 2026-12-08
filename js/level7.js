@@ -164,6 +164,7 @@
       panelOpen: false,
       selectedColor: null,
       temperature: 78,
+      coreIntegrity: 100,
       holdTimer: 0,
       criticalTimer: 0,
       machineCalibrated: false,
@@ -244,6 +245,7 @@
       if (app.Pyrometer && app.Pyrometer.updateKilnHud) {
         app.Pyrometer.updateKilnHud({
           temperature: state.temperature,
+          coreIntegrity: state.coreIntegrity,
           safeMin: PYROMETER.safeMin,
           safeMax: PYROMETER.safeMax,
           completed: state.machineCalibrated
@@ -465,6 +467,7 @@
       state.panelOpen = false;
       state.selectedColor = null;
       state.temperature = 78;
+      state.coreIntegrity = 100;
       state.holdTimer = 0;
       state.criticalTimer = 0;
       state.machineCalibrated = false;
@@ -553,6 +556,23 @@
 
       // Pyrometer critical danger & 2.0s hold timer
       if (!state.machineCalibrated) {
+        if (app.Pyrometer && app.Pyrometer.updateCoreIntegrity) {
+          const coreProxy = {
+            temperature: state.temperature,
+            coreIntegrity: state.coreIntegrity,
+            safeMin: PYROMETER.safeMin,
+            safeMax: PYROMETER.safeMax,
+            completed: state.machineCalibrated
+          };
+          const shattered = app.Pyrometer.updateCoreIntegrity(coreProxy, step, {
+            warningDrain: 1.8
+          });
+          state.coreIntegrity = coreProxy.coreIntegrity;
+          if (shattered) {
+            triggerFailure("Fragile Core integrity reached 0%.");
+            return;
+          }
+        }
         if (isTempCritical()) {
           state.criticalTimer += step;
           if (state.criticalTimer >= CRITICAL_DANGER_DURATION) {
@@ -664,6 +684,7 @@
       if (app.Pyrometer && app.Pyrometer.updateKilnHud) {
         app.Pyrometer.updateKilnHud({
           temperature: state.temperature,
+          coreIntegrity: state.coreIntegrity,
           safeMin: PYROMETER.safeMin,
           safeMax: PYROMETER.safeMax,
           completed: state.machineCalibrated
