@@ -121,6 +121,46 @@
             </button>
             <div id="pyroToast" class="pyro-toast" role="status" aria-live="polite"></div>
 
+            <!-- Level 1 Interactive Tutorial Card -->
+            <div id="level1TutorialCard" class="l1-tutorial-card" aria-live="polite" aria-hidden="true">
+              <div class="l1-tutorial-header">
+                <span id="l1TutStepTag" class="l1-tutorial-tag">TUTORIAL 1 / 6</span>
+                <span class="l1-tutorial-spark">✦</span>
+              </div>
+              <h3 id="l1TutTitle" class="l1-tutorial-title">Awaken Your Step</h3>
+              <p id="l1TutDesc" class="l1-tutorial-desc">Walk left and right across the workshop floor.</p>
+              <div id="l1TutKeys" class="l1-tutorial-keys">
+                <kbd class="l1-key is-pulsing">A</kbd>
+                <kbd class="l1-key is-pulsing">D</kbd>
+                <span class="l1-key-or">or</span>
+                <kbd class="l1-key">←</kbd>
+                <kbd class="l1-key">→</kbd>
+              </div>
+            </div>
+
+            <!-- Level 1 Cinematic Intro Transition -->
+            <div id="level1IntroOverlay" class="l1-intro-overlay" aria-hidden="true">
+              <div class="l1-intro-embers" aria-hidden="true">
+                <span class="l1-ember"></span>
+                <span class="l1-ember"></span>
+                <span class="l1-ember"></span>
+                <span class="l1-ember"></span>
+                <span class="l1-ember"></span>
+                <span class="l1-ember"></span>
+                <span class="l1-ember"></span>
+                <span class="l1-ember"></span>
+              </div>
+              <div class="l1-intro-content">
+                <p class="l1-intro-chapter">CHAPTER I &bull; ANCIENT PARCHMENT STUDIO</p>
+                <h2 class="l1-intro-title">LEVEL 1 &ndash; THE FIRST SPARK</h2>
+                <div class="menu-rule l1-intro-rule" aria-hidden="true"></div>
+                <p class="l1-intro-subtitle">Every great creation begins with a single spark.</p>
+                <button type="button" id="btnLevel1Start" class="menu-btn menu-btn--primary l1-start-btn">
+                  START ADVENTURE
+                </button>
+              </div>
+            </div>
+
             <!-- Pyrometer Control Modal -->
             <div id="pyrometerModal" class="game-modal" aria-hidden="true">
               <div class="panel-card panel-card--compact pyro-card">
@@ -205,6 +245,16 @@
                   the kiln, and protected the Fragile Core. The studio's first spark
                   burns bright!
                 </p>
+                <div id="victoryLevelStats" class="l1-victory-stats" aria-hidden="true">
+                  <div class="l1-stat-pill">
+                    <span class="l1-stat-label">TIME</span>
+                    <strong id="victoryStatTime">00:00</strong>
+                  </div>
+                  <div class="l1-stat-pill">
+                    <span class="l1-stat-label">OBJECTIVES</span>
+                    <strong id="victoryStatObjectives">8 / 8</strong>
+                  </div>
+                </div>
                 <div class="panel-actions victory-actions">
                   <button type="button" id="btnVictoryContinue" class="menu-btn menu-btn--primary">
                     CONTINUE
