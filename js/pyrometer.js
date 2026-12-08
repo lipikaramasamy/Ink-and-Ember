@@ -2,11 +2,23 @@
  * INK & EMBER — Reusable Interactive Pyrometer Machine System
  *
  * Provides shared pyrometer machine creation, proximity-gated activation,
- * operating state evaluation (STANDBY / ACTIVE / CALIBRATED), and
- * glowing parchment-fantasy Canvas rendering for single or multi-machine levels.
+ * smooth activation/deactivation glow animation, Idle/Active/Regulating states,
+ * selected-colour gem display, kiln connection indicator, and invalid-action toast.
  */
 (function (app) {
   "use strict";
+
+  const COLOR_HEX_MAP = {
+    cobalt: "#3d7ab8",
+    amber: "#f29f38",
+    crimson: "#c94438",
+    red: "#d94438",
+    blue: "#3b7dd8",
+    yellow: "#e8b931"
+  };
+
+  const animCache = new Map();
+  let toastTimer = 0;
 
   /**
    * Create a reusable pyrometer machine instance.
@@ -66,21 +78,48 @@
     return machine.selectedColor === machine.targetColor;
   }
 
+  /**
+   * Return clear machine operating state: IDLE, ACTIVE, REGULATING, or CONNECTED.
+   */
   function getOperatingState(machine) {
     if (!machine) {
-      return "STANDBY";
+      return "IDLE";
     }
     if (machine.completed) {
-      return "CALIBRATED";
+      return "CONNECTED";
+    }
+    if (machine.isOpen && machine.selectedColor === machine.targetColor) {
+      return "REGULATING";
     }
     if (machine.isOpen) {
       return "ACTIVE";
     }
-    return "STANDBY";
+    return "IDLE";
   }
 
   /**
-   * Render a glowing magical pyrometer machine with operating state and [E] indicator.
+   * Show brief immediate feedback when the player attempts an invalid interaction.
+   * @param {string} message
+   */
+  function showFeedbackToast(message) {
+    const toastEl = document.getElementById("pyroToast");
+    if (!toastEl) {
+      return;
+    }
+    toastEl.textContent = message;
+    toastEl.classList.add("is-visible");
+    if (toastTimer) {
+      clearTimeout(toastTimer);
+    }
+    toastTimer = setTimeout(() => {
+      toastTimer = 0;
+      toastEl.classList.remove("is-visible");
+    }, 1800);
+  }
+
+  /**
+   * Render a glowing magical pyrometer machine with smooth activation animation,
+   * operating state label, selected colour gem, kiln link line, and [E] cue.
    * @param {CanvasRenderingContext2D} ctx
    * @param {object} machine
    * @param {number} time
@@ -97,7 +136,31 @@
     const py = machine.y;
     const opState = getOperatingState(machine);
 
+    // Smooth activation / deactivation interpolation (0..1)
+    const key = `${machine.id}:${px}:${py}`;
+    const prevLevel = animCache.get(key) || 0;
+    const targetLevel = machine.isOpen || machine.completed ? 1 : 0;
+    const level = prevLevel + (targetLevel - prevLevel) * 0.16;
+    animCache.set(key, level);
+
     ctx.save();
+
+    // Glowing kiln connection conduit when machine is connected/calibrated
+    if (
+      machine.completed &&
+      typeof machine.coreX === "number" &&
+      typeof machine.coreY === "number"
+    ) {
+      const linkAlpha = 0.45 + Math.sin(time * 4) * 0.15;
+      ctx.strokeStyle = `rgba(111, 207, 127, ${linkAlpha})`;
+      ctx.lineWidth = 2.2;
+      ctx.setLineDash([6, 4]);
+      ctx.beginPath();
+      ctx.moveTo(px, py - 16);
+      ctx.lineTo(machine.coreX, machine.coreY - 16);
+      ctx.stroke();
+      ctx.setLineDash([]);
+    }
 
     // Proximity activation ring on platform surface
     if (isNear && !machine.completed) {
@@ -111,18 +174,31 @@
 
     // Brass-and-iron housing
     ctx.fillStyle =
-      opState === "CALIBRATED"
+      opState === "CONNECTED"
         ? "#2d4c3e"
-        : opState === "ACTIVE"
-          ? "#5d3920"
-          : "#3f2b1d";
+        : opState === "REGULATING"
+          ? "#694222"
+          : opState === "ACTIVE"
+            ? "#5d3920"
+            : "#3f2b1d";
     ctx.strokeStyle = "#1c1612";
     ctx.lineWidth = 2;
     ctx.fillRect(px - 18, py - 32, 36, 32);
     ctx.strokeRect(px - 18, py - 32, 36, 32);
 
+    // Selected filament colour gem on pedestal
+    if (machine.selectedColor && COLOR_HEX_MAP[machine.selectedColor]) {
+      ctx.fillStyle = COLOR_HEX_MAP[machine.selectedColor];
+      ctx.beginPath();
+      ctx.arc(px, py - 16, 4.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = "#1c1612";
+      ctx.lineWidth = 1.2;
+      ctx.stroke();
+    }
+
     // Antique gold collar
-    ctx.fillStyle = opState === "CALIBRATED" ? "#6fcf7f" : "#c49a52";
+    ctx.fillStyle = opState === "CONNECTED" ? "#6fcf7f" : "#c49a52";
     ctx.fillRect(px - 21, py - 36, 42, 5);
 
     // Glass filament dome
@@ -137,36 +213,31 @@
     ctx.lineWidth = 1.6;
     ctx.stroke();
 
-    // Glowing filament aura
+    // Smoothly expanding glowing filament aura
     if (vfxEnabled) {
       const pulse = 0.85 + Math.sin(time * 4.2 + machine.id) * 0.15;
-      const glowColor = opState === "CALIBRATED" ? "#6fcf7f" : machine.targetHex;
-      const glow = ctx.createRadialGradient(px, py - 47, 2, px, py - 47, 30);
+      const glowColor = opState === "CONNECTED" ? "#6fcf7f" : machine.targetHex;
+      const radius = 26 + level * 12;
+      const glow = ctx.createRadialGradient(px, py - 47, 2, px, py - 47, radius);
       glow.addColorStop(0, glowColor);
       glow.addColorStop(1, "rgba(0, 0, 0, 0)");
-      ctx.globalAlpha = (opState === "ACTIVE" ? 0.72 : 0.5) * pulse;
+      ctx.globalAlpha = (0.42 + level * 0.34) * pulse;
       ctx.fillStyle = glow;
       ctx.beginPath();
-      ctx.arc(px, py - 47, 30, 0, Math.PI * 2);
+      ctx.arc(px, py - 47, radius, 0, Math.PI * 2);
       ctx.fill();
       ctx.globalAlpha = 1;
     }
 
     // Filament core
-    ctx.fillStyle = opState === "CALIBRATED" ? "#6fcf7f" : machine.targetHex;
+    ctx.fillStyle = opState === "CONNECTED" ? "#6fcf7f" : machine.targetHex;
     ctx.beginPath();
-    ctx.arc(px, py - 47, 7, 0, Math.PI * 2);
+    ctx.arc(px, py - 47, 7 + level * 1.2, 0, Math.PI * 2);
     ctx.fill();
 
-    // Operating state / custom label
-    const stateLabel =
-      opts.label ||
-      (opState === "CALIBRATED"
-        ? "CALIBRATED"
-        : opState === "ACTIVE"
-          ? "ACTIVE"
-          : "PYROMETER");
-    ctx.fillStyle = opState === "CALIBRATED" ? "#235c36" : "#241911";
+    // Operating state label (IDLE / ACTIVE / REGULATING / CONNECTED)
+    const stateLabel = opts.label || opState;
+    ctx.fillStyle = opState === "CONNECTED" ? "#235c36" : "#241911";
     ctx.font = 'bold 10px Georgia, "Palatino Linotype", serif';
     ctx.textAlign = "center";
     ctx.fillText(stateLabel, px, py - 66);
@@ -195,6 +266,7 @@
     isTempCritical,
     isColorMatched,
     getOperatingState,
+    showFeedbackToast,
     drawMachine
   };
 })((window.InkAndEmber = window.InkAndEmber || {}));

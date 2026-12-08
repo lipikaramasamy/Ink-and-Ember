@@ -819,3 +819,27 @@ body {
   letter-spacing: 0.08em;
   color: #2f6e3b;
 }
+
+/* Invalid-interaction feedback toast */
+.pyro-toast {
+  position: absolute;
+  bottom: 72px;
+  left: 50%;
+  transform: translateX(-50%) translateY(6px);
+  padding: 6px 14px;
+  font-size: 0.76rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  color: var(--parchment-light);
+  background: rgba(125, 35, 24, 0.92);
+  border: 1.5px solid var(--antique-gold);
+  border-radius: 4px;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 160ms ease, transform 160ms ease;
+}
+
+.pyro-toast.is-visible {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+}

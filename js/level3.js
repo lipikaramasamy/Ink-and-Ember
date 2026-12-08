@@ -637,19 +637,18 @@
             id: st.id,
             x: st.x,
             y: st.y,
+            coreX: st.coreX,
+            coreY: st.coreY,
+            targetColor: st.targetColor,
             targetHex: st.targetHex,
+            selectedColor: st.selectedColor,
             isOpen: state.openStationId === st.id,
             completed: st.completed
           },
           t,
           {
             vfxEnabled,
-            isNear: state.nearbyStationId === st.id,
-            label: st.completed
-              ? "DONE"
-              : state.openStationId === st.id
-                ? "ACTIVE"
-                : st.targetLabel.toUpperCase()
+            isNear: state.nearbyStationId === st.id
           }
         );
         return;
@@ -876,14 +875,22 @@
         if (
           state.active &&
           event.key.toLowerCase() === "e" &&
-          state.nearbyStationId !== -1 &&
           !state.completed &&
           !state.failed
         ) {
-          if (state.openStationId !== -1) {
-            closeStationModal();
-          } else {
-            openStationModal(state.nearbyStationId);
+          if (state.nearbyStationId !== -1) {
+            if (state.openStationId !== -1) {
+              closeStationModal();
+            } else {
+              openStationModal(state.nearbyStationId);
+            }
+          } else if (
+            app.Pyrometer &&
+            typeof app.Pyrometer.showFeedbackToast === "function"
+          ) {
+            app.Pyrometer.showFeedbackToast(
+              "Move closer to a Colour Station to interact."
+            );
           }
         }
       });

@@ -399,7 +399,11 @@
             id: 0,
             x: PYROMETER.x,
             y: PYROMETER.y,
+            coreX: FRAGILE_CORE.x,
+            coreY: FRAGILE_CORE.y,
+            targetColor: PYROMETER.targetColor,
             targetHex: "#f29f38",
+            selectedColor: state.selectedColor,
             isOpen: state.panelOpen,
             completed: state.machineCalibrated
           },
@@ -702,14 +706,22 @@
         if (
           state.active &&
           event.key.toLowerCase() === "e" &&
-          state.nearPyrometer &&
           !state.completed &&
           !state.failed
         ) {
-          if (state.panelOpen) {
-            closePyrometerPanel();
-          } else {
-            openPyrometerPanel();
+          if (state.nearPyrometer) {
+            if (state.panelOpen) {
+              closePyrometerPanel();
+            } else {
+              openPyrometerPanel();
+            }
+          } else if (
+            app.Pyrometer &&
+            typeof app.Pyrometer.showFeedbackToast === "function"
+          ) {
+            app.Pyrometer.showFeedbackToast(
+              "Move closer to the Pyrometer to interact."
+            );
           }
         }
       });
