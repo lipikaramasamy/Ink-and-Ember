@@ -1123,13 +1123,14 @@ body {
 .l1-ember:nth-child(7) { left: 85%; animation-duration: 5.7s; animation-delay: 2.6s; }
 .l1-ember:nth-child(8) { left: 92%; animation-duration: 4.6s; animation-delay: 0.7s; }
 
-/* Level 1 Interactive Tutorial Card (positioned safely in lower-left corner above floor) */
+/* Level 1 Interactive Tutorial Card (positioned in upper-left open sky, clear of HUD and gameplay) */
 .l1-tutorial-card {
   position: absolute;
-  left: 18px;
-  bottom: 84px;
+  left: clamp(14px, 2%, 22px);
+  top: clamp(128px, 22%, 152px);
   z-index: 12;
   width: 268px;
+  max-width: min(268px, calc(100% - 28px));
   padding: 11px 14px;
   background: linear-gradient(180deg, rgba(246, 236, 214, 0.94), rgba(232, 214, 179, 0.94));
   border: 1.5px solid #c49a52;
