@@ -229,6 +229,7 @@
             controls = {
               axis: input.getHorizontalAxis(),
               jumpPressed: input.consumeJumpPressed(),
+              jumpHeld: input.isJumpHeld(),
               dashPressed: input.consumeDashPressed(),
               allowDash: activeLevelId >= 2
             };

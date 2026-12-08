@@ -9,16 +9,19 @@
 
   const VALID_STATES = ["idle", "walk", "jump", "fall", "defeat"];
   const MOVEMENT = {
-    maxSpeed: 240,
-    acceleration: 1650,
-    deceleration: 1950,
+    maxSpeed: 245,
+    acceleration: 1750,
+    turnAcceleration: 2900,
+    deceleration: 2100,
+    airDeceleration: 1150,
     minX: 44,
     maxX: 956
   };
   const PHYSICS = {
     gravity: 1680,
+    jumpCutGravityMultiplier: 1.85,
     maxFallSpeed: 760,
-    jumpVelocity: -575,
+    jumpVelocity: -580,
     coyoteTime: 0.11,
     jumpBufferTime: 0.12,
     groundY: 532,
@@ -204,6 +207,10 @@
     const jumpPressed = Boolean(
       controls && typeof controls === "object" && controls.jumpPressed
     );
+    const jumpHeld =
+      controls && typeof controls === "object" && "jumpHeld" in controls
+        ? Boolean(controls.jumpHeld)
+        : true;
     const dashPressed = Boolean(
       controls && typeof controls === "object" && controls.dashPressed
     );
@@ -266,16 +273,24 @@
         }
       }
 
-      // Horizontal acceleration & deceleration (works both grounded and airborne)
+      // Horizontal acceleration & deceleration (snappy turnaround, smooth air momentum)
       if (axis !== 0) {
         player.facing = axis > 0 ? 1 : -1;
+        const isTurning =
+          player.vx !== 0 && Math.sign(player.vx) !== axis;
+        const accel = isTurning
+          ? MOVEMENT.turnAcceleration
+          : MOVEMENT.acceleration;
         player.vx = moveToward(
           player.vx,
           axis * MOVEMENT.maxSpeed,
-          MOVEMENT.acceleration * step
+          accel * step
         );
       } else {
-        player.vx = moveToward(player.vx, 0, MOVEMENT.deceleration * step);
+        const decel = player.grounded
+          ? MOVEMENT.deceleration
+          : MOVEMENT.airDeceleration;
+        player.vx = moveToward(player.vx, 0, decel * step);
       }
     }
 
@@ -310,18 +325,22 @@
       player.jumpBufferTimer = Math.max(0, player.jumpBufferTimer - step);
     }
 
-    // Execute jump only when grounded or within coyote window
+    // Execute jump only when grounded or within coyote window (prevents double-jump)
     if (player.jumpBufferTimer > 0 && player.coyoteTimer > 0) {
+      player.dashTimer = 0;
       player.vy = PHYSICS.jumpVelocity;
       player.grounded = false;
+      player.groundPlatform = null;
       player.coyoteTimer = 0;
       player.jumpBufferTimer = 0;
     }
 
     // Gravity and vertical integration (paused during active dash burst)
     if (player.dashTimer <= 0) {
+      const gravityMult =
+        !jumpHeld && player.vy < -80 ? PHYSICS.jumpCutGravityMultiplier : 1;
       player.vy = Math.min(
-        player.vy + PHYSICS.gravity * step,
+        player.vy + PHYSICS.gravity * gravityMult * step,
         PHYSICS.maxFallSpeed
       );
     }
@@ -363,6 +382,13 @@
       player.groundPlatform.landingPulse = 1;
     }
 
+    // Subtle landing squash feedback
+    if (!wasGrounded && player.grounded) {
+      player.pose.squashX = 1.14;
+      player.pose.squashY = 0.86;
+      player.pose.bodyY = 3;
+    }
+
     // Connect animation state to physics
     if (!player.grounded) {
       player.state = player.vy < 0 ? "jump" : "fall";
@@ -370,7 +396,11 @@
       player.state = Math.abs(player.vx) > 12 ? "walk" : "idle";
     }
 
-    player.animTime += step;
+    const animRate =
+      player.state === "walk"
+        ? 0.55 + (Math.abs(player.vx) / MOVEMENT.maxSpeed) * 0.55
+        : 1;
+    player.animTime += step * animRate;
 
     const target = getTargetPose(player.state, player.animTime);
     const blend = 1 - Math.exp(-12 * step);
