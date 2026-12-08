@@ -38,11 +38,13 @@
 
   /**
    * Resolve horizontal overlaps against solid platforms after X movement.
+   * Uses prevX to resolve cleanly during high-speed dashes and moving-platform carry.
    * @param {object} player
+   * @param {number} prevX Player X before horizontal integration
    * @param {number} prevY Player Y before vertical integration
    * @param {Array<object>} platforms
    */
-  function resolveHorizontal(player, prevY, platforms) {
+  function resolveHorizontal(player, prevX, prevY, platforms) {
     if (!Array.isArray(platforms) || platforms.length === 0) {
       return;
     }
@@ -51,6 +53,8 @@
     const height = player.height || 54;
     const prevTop = prevY - height;
     const prevBottom = prevY;
+    const prevLeft = prevX - halfW;
+    const prevRight = prevX + halfW;
 
     for (const plat of platforms) {
       // Only block horizontally if vertically overlapping before Y step
@@ -62,12 +66,35 @@
       const right = player.x + halfW;
 
       if (right > plat.x && left < plat.x + plat.w) {
-        if (player.vx > 0) {
+        if (prevRight <= plat.x + 6) {
           player.x = plat.x - halfW;
-          player.vx = 0;
-        } else if (player.vx < 0) {
+          if (player.vx > 0) {
+            player.vx = 0;
+          }
+        } else if (prevLeft >= plat.x + plat.w - 6) {
           player.x = plat.x + plat.w + halfW;
-          player.vx = 0;
+          if (player.vx < 0) {
+            player.vx = 0;
+          }
+        } else {
+          // Fallback: push out toward nearest edge (e.g. moving platform push)
+          const pushLeft = right - plat.x;
+          const pushRight = plat.x + plat.w - left;
+          if (pushLeft <= pushRight) {
+            player.x = plat.x - halfW;
+            if (player.vx > 0) {
+              player.vx = 0;
+            }
+          } else {
+            player.x = plat.x + plat.w + halfW;
+            if (player.vx < 0) {
+              player.vx = 0;
+            }
+          }
+        }
+
+        if (player.dashTimer > 0) {
+          player.dashTimer = 0;
         }
       }
     }

@@ -197,6 +197,7 @@
       }
     }
 
+    const prevX = player.x;
     const prevY = player.y;
     const axis =
       typeof controls === "number"
@@ -309,7 +310,7 @@
     }
 
     if (app.Platforms && typeof app.Platforms.resolveHorizontal === "function") {
-      app.Platforms.resolveHorizontal(player, prevY, activePlatforms);
+      app.Platforms.resolveHorizontal(player, prevX, prevY, activePlatforms);
     }
 
     // Coyote time and jump buffering
