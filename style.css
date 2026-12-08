@@ -903,3 +903,20 @@ body {
   font-style: italic;
   color: var(--ink-muted);
 }
+
+/* Smooth filament colour transitions & match flash */
+.color-btn,
+.filament-pill,
+.hud-filament-badge,
+.pyro-feedback {
+  transition:
+    background-color 180ms ease,
+    border-color 180ms ease,
+    color 180ms ease,
+    transform 140ms ease,
+    box-shadow 180ms ease;
+}
+
+.filament-pill.is-match-flash {
+  box-shadow: 0 0 12px rgba(242, 159, 56, 0.55);
+}

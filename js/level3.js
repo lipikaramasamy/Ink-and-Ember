@@ -291,6 +291,9 @@
       if (!st) {
         return;
       }
+      if (app.Pyrometer && app.Pyrometer.updateSelectedColorHud) {
+        app.Pyrometer.updateSelectedColorHud(st.selectedColor);
+      }
 
       if (pyroTargetPillEl) {
         pyroTargetPillEl.innerHTML = `<span class="swatch swatch--${st.targetColor}"></span> ${st.targetLabel} Filament`;

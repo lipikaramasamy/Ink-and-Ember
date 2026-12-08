@@ -28,6 +28,16 @@
     green: "Green"
   };
 
+  const COLOR_SYMBOLS = {
+    cobalt: "◆",
+    amber: "☀",
+    crimson: "▲",
+    red: "✦",
+    blue: "●",
+    yellow: "★",
+    green: "❖"
+  };
+
   const animCache = new Map();
   const successRingCache = new Map();
   let toastTimer = 0;
@@ -144,6 +154,10 @@
       wrap.classList.remove("is-visible");
       fill.style.width = "0%";
       return;
+    }
+
+    if ("selectedColor" in machine) {
+      updateSelectedColorHud(machine.selectedColor);
     }
 
     wrap.classList.add("is-visible");
@@ -315,12 +329,27 @@
       ctx.stroke();
     }
 
+    // Highlight the pyrometer with a warm golden-emerald ring when colour matches
+    if (
+      machine.selectedColor &&
+      machine.selectedColor === machine.targetColor &&
+      !machine.completed
+    ) {
+      const matchAlpha = 0.55 + Math.sin(time * 5.5) * 0.2;
+      ctx.strokeStyle = `rgba(111, 207, 127, ${matchAlpha})`;
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.arc(px, py - 47, 17, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+
     // Operating state label (IDLE / ACTIVE / REGULATING / CONNECTED)
     const stateLabel = opts.label || opState;
     ctx.fillStyle = opState === "CONNECTED" ? "#235c36" : "#241911";
     ctx.font = 'bold 10px Georgia, "Palatino Linotype", serif';
     ctx.textAlign = "center";
-    ctx.fillText(stateLabel, px, py - 66);
+    const reqSymbol = machine.targetColor ? COLOR_SYMBOLS[machine.targetColor] || "" : "";
+    ctx.fillText(reqSymbol ? `${reqSymbol} ${stateLabel}` : stateLabel, px, py - 66);
 
     // Clear in-world [E] interaction indicator when player is close
     if (isNear && !machine.completed) {
@@ -340,7 +369,7 @@
   }
 
   /**
-   * Update the compact selected-filament indicator in the HUD.
+   * Update the compact selected-filament indicator in the HUD with accessible symbol.
    * @param {string|null} colorId
    */
   function updateSelectedColorHud(colorId) {
@@ -354,8 +383,9 @@
       return;
     }
     const label = COLOR_LABELS[colorId] || colorId;
+    const symbol = COLOR_SYMBOLS[colorId] || "";
     badge.classList.add("is-visible");
-    badge.innerHTML = `<span class="swatch" style="background:${COLOR_HEX_MAP[colorId]}"></span> ${label}`;
+    badge.innerHTML = `<span class="swatch" style="background:${COLOR_HEX_MAP[colorId]}"></span> ${symbol} ${label}`;
   }
 
   /**
@@ -377,6 +407,12 @@
       const btn = event.target.closest("[data-pyro-color]");
       if (btn) {
         updateSelectedColorHud(btn.dataset.pyroColor);
+        const pill = document.getElementById("pyroTargetPill");
+        if (pill) {
+          pill.classList.remove("is-match-flash");
+          void pill.offsetWidth;
+          pill.classList.add("is-match-flash");
+        }
       }
     });
 
