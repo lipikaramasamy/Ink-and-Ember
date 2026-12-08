@@ -17,7 +17,7 @@
     { id: 7, title: "Dual Energy", unlocked: false, completed: false },
     { id: 8, title: "The Broken Kiln", unlocked: false, completed: false },
     { id: 9, title: "Inkfall Citadel", unlocked: false, completed: false },
-    { id: 10, title: "Heart of the Master Kiln", unlocked: false, completed: false }
+    { id: 10, title: "The Eternal Ember", unlocked: false, completed: false }
   ];
 
   const state = {

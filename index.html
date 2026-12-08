@@ -19,6 +19,7 @@
   <script src="js/level7.js" defer></script>
   <script src="js/level8.js" defer></script>
   <script src="js/level9.js" defer></script>
+  <script src="js/level10.js" defer></script>
   <script src="js/renderer.js" defer></script>
   <script src="js/navigation.js" defer></script>
   <script src="js/menu.js" defer></script>
@@ -182,6 +183,33 @@
                   </button>
                   <button type="button" id="btnVictoryReplay" class="menu-btn">
                     REPLAY LEVEL
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Grand Finale Victory Modal (Level 10) -->
+            <div id="finalVictoryModal" class="game-modal" aria-hidden="true">
+              <div class="panel-card panel-card--compact finale-card">
+                <p class="panel-kicker">GRAND FINALE COMPLETE</p>
+                <h2 class="panel-title">YOU SAVED THE ETERNAL EMBER!</h2>
+                <div class="menu-rule" aria-hidden="true"></div>
+                <p class="panel-copy">
+                  The Eternal Ember Furnace burns steady and bright across the ancient
+                  parchment studio. Every kiln, core, and manuscript has been restored!
+                </p>
+                <p id="finalCompletedCount" class="finale-summary">
+                  10 / 10 Levels Completed
+                </p>
+                <div class="panel-actions victory-actions">
+                  <button type="button" id="btnFinalPlayAgain" class="menu-btn menu-btn--primary">
+                    PLAY AGAIN
+                  </button>
+                  <button type="button" id="btnFinalLevels" class="menu-btn">
+                    LEVEL SELECTION
+                  </button>
+                  <button type="button" id="btnFinalMenu" class="menu-btn">
+                    MAIN MENU
                   </button>
                 </div>
               </div>
