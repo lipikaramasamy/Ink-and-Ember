@@ -21,6 +21,37 @@
   ];
 
   /**
+   * Reusable platform definition helper supporting solid, one-way, and moving types.
+   * @param {object} config
+   */
+  function createPlatform(config) {
+    const cfg = config || {};
+    return {
+      x: cfg.x || 0,
+      y: cfg.y || 0,
+      w: cfg.w || 100,
+      h: cfg.h || 20,
+      material: cfg.material || "stone",
+      oneWay:
+        typeof cfg.oneWay === "boolean"
+          ? cfg.oneWay
+          : cfg.material === "wood",
+      isMoving: Boolean(cfg.isMoving),
+      axis: cfg.axis || "x",
+      min: cfg.min || 0,
+      max: cfg.max || 0,
+      speed: cfg.speed || 0,
+      dir: cfg.dir || 1,
+      dx: 0,
+      dy: 0
+    };
+  }
+
+  function isOneWayPlatform(plat) {
+    return Boolean(plat && (plat.oneWay || plat.material === "wood"));
+  }
+
+  /**
    * Compute the player's axis-aligned bounding box from feet-center (x, y).
    */
   function getPlayerBounds(player) {
@@ -57,8 +88,13 @@
     const prevRight = prevX + halfW;
 
     for (const plat of platforms) {
-      // Only block horizontally if vertically overlapping before Y step
-      if (prevTop >= plat.y + plat.h - 2 || prevBottom <= plat.y + 2) {
+      // One-way platforms allow passing horizontally & jumping from below
+      if (isOneWayPlatform(plat)) {
+        continue;
+      }
+
+      // Only block horizontally if vertically overlapping before Y step (2px corner grace)
+      if (prevTop >= plat.y + plat.h - 3 || prevBottom <= plat.y + 3) {
         continue;
       }
 
@@ -141,8 +177,9 @@
         continue;
       }
 
-      // Bumping platform underside
+      // Bumping platform underside (solid platforms only; one-way allows jump-through)
       if (
+        !isOneWayPlatform(plat) &&
         player.vy < 0 &&
         prevTop >= plat.y + plat.h - 6 &&
         box.top <= plat.y + plat.h
@@ -153,10 +190,43 @@
         box.top = player.y - box.height;
       }
     }
+
+    // Safety depenetration: prevent ever getting stuck inside a solid platform
+    for (const plat of platforms) {
+      if (isOneWayPlatform(plat)) {
+        continue;
+      }
+      if (
+        box.right > plat.x + 2 &&
+        box.left < plat.x + plat.w - 2 &&
+        box.bottom > plat.y + 2 &&
+        box.top < plat.y + plat.h - 2
+      ) {
+        const overlapTop = box.bottom - plat.y;
+        const overlapBottom = plat.y + plat.h - box.top;
+        if (overlapTop <= overlapBottom) {
+          player.y = plat.y;
+          if (player.vy > 0) {
+            player.vy = 0;
+          }
+          player.grounded = true;
+          player.groundPlatform = plat;
+        } else {
+          player.y = plat.y + plat.h + box.height;
+          if (player.vy < 0) {
+            player.vy = 0;
+          }
+        }
+        box.bottom = player.y;
+        box.top = player.y - box.height;
+      }
+    }
   }
 
   app.Platforms = {
     DEFAULT_PLATFORMS,
+    createPlatform,
+    isOneWayPlatform,
     getPlayerBounds,
     resolveHorizontal,
     resolveVertical

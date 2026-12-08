@@ -555,9 +555,30 @@
     ctx.fillStyle = "rgba(245, 235, 214, 0.16)";
     ctx.fillRect(x + 2, y + 1, w - 4, 2);
 
-    ctx.strokeStyle = "#1c1612";
-    ctx.lineWidth = 2;
-    ctx.strokeRect(x, y, w, h);
+    if (material === "wood") {
+      // One-way shelf visual cue: crisp top & side ink rim, lighter open underside
+      ctx.strokeStyle = "#1c1612";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(x, y + h);
+      ctx.lineTo(x, y);
+      ctx.lineTo(x + w, y);
+      ctx.lineTo(x + w, y + h);
+      ctx.stroke();
+
+      ctx.strokeStyle = "rgba(28, 22, 18, 0.4)";
+      ctx.lineWidth = 1;
+      ctx.setLineDash([4, 4]);
+      ctx.beginPath();
+      ctx.moveTo(x + 8, y + h);
+      ctx.lineTo(x + w - 8, y + h);
+      ctx.stroke();
+      ctx.setLineDash([]);
+    } else {
+      ctx.strokeStyle = "#1c1612";
+      ctx.lineWidth = 2;
+      ctx.strokeRect(x, y, w, h);
+    }
 
     ctx.restore();
   }
