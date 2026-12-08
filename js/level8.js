@@ -156,7 +156,7 @@
   }
 
   function createHazards() {
-    return [
+    const raw = [
       {
         x: 310,
         y: 532,
@@ -180,6 +180,7 @@
         pauseTimer: 0
       }
     ];
+    return app.Hazards ? app.Hazards.init(raw) : raw;
   }
 
   function createLevel8Controller(options) {
@@ -601,40 +602,12 @@
         }
       }
 
-      // Update moving ink hazards
-      for (const h of state.hazards) {
-        if (h.pauseTimer > 0) {
-          h.pauseTimer = Math.max(0, h.pauseTimer - step);
-          continue;
-        }
-        h.x += h.dir * h.speed * step;
-        if (h.x >= h.maxX) {
-          h.x = h.maxX;
-          h.dir = -1;
-          h.pauseTimer = 0.35;
-        } else if (h.x <= h.minX) {
-          h.x = h.minX;
-          h.dir = 1;
-          h.pauseTimer = 0.35;
-        }
-      }
-
-      // Hazard collision
-      if (app.Platforms) {
-        const box = app.Platforms.getPlayerBounds(player);
-        for (const h of state.hazards) {
-          const hLeft = h.x - h.w * 0.5 + 3;
-          const hRight = h.x + h.w * 0.5 - 3;
-          const hTop = h.y - h.h + 2;
-          if (
-            box.right > hLeft &&
-            box.left < hRight &&
-            box.bottom > hTop &&
-            box.top < h.y
-          ) {
-            triggerFailure("Overwhelmed by an active blotting ink spill.");
-            return;
-          }
+      // Update moving ink hazards & check collision
+      if (app.Hazards) {
+        app.Hazards.update(state.hazards, step);
+        if (app.Hazards.checkCollision(state.hazards, player)) {
+          triggerFailure("Overwhelmed by an active blotting ink spill.");
+          return;
         }
       }
 
@@ -765,31 +738,9 @@
     }
 
     function drawHazards(ctx, t, vfxEnabled) {
-      ctx.save();
-      for (const h of state.hazards) {
-        ctx.strokeStyle = "rgba(28, 22, 18, 0.28)";
-        ctx.lineWidth = 2;
-        ctx.setLineDash([5, 5]);
-        ctx.beginPath();
-        ctx.moveTo(h.minX, h.y - 2);
-        ctx.lineTo(h.maxX, h.y - 2);
-        ctx.stroke();
-        ctx.setLineDash([]);
-
-        if (h.pauseTimer > 0 && vfxEnabled) {
-          ctx.strokeStyle = `rgba(217, 107, 39, ${0.4 + Math.sin(t * 20) * 0.25})`;
-          ctx.lineWidth = 2;
-          ctx.beginPath();
-          ctx.ellipse(h.x, h.y - 5, h.w * 0.72, h.h * 0.8, 0, 0, Math.PI * 2);
-          ctx.stroke();
-        }
-
-        ctx.fillStyle = "#16110e";
-        ctx.beginPath();
-        ctx.ellipse(h.x, h.y - h.h * 0.45, h.w * 0.5, h.h * 0.55, 0, 0, Math.PI * 2);
-        ctx.fill();
+      if (app.Hazards) {
+        app.Hazards.draw(ctx, state.hazards, t, vfxEnabled);
       }
-      ctx.restore();
     }
 
     function drawStation(ctx, st, t, vfxEnabled) {

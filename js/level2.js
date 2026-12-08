@@ -57,7 +57,7 @@
   ];
 
   function createHazards() {
-    return [
+    const raw = [
       {
         x: 310,
         y: 532,
@@ -92,6 +92,7 @@
         pauseTimer: 0
       }
     ];
+    return app.Hazards ? app.Hazards.init(raw) : raw;
   }
 
   function createLevel2Controller(options) {
@@ -434,46 +435,13 @@
     }
 
     function updateHazards(dt) {
-      for (const h of state.hazards) {
-        if (h.pauseTimer > 0) {
-          h.pauseTimer = Math.max(0, h.pauseTimer - dt);
-          continue;
-        }
-
-        h.x += h.dir * h.speed * dt;
-        if (h.x >= h.maxX) {
-          h.x = h.maxX;
-          h.dir = -1;
-          h.pauseTimer = 0.35;
-        } else if (h.x <= h.minX) {
-          h.x = h.minX;
-          h.dir = 1;
-          h.pauseTimer = 0.35;
-        }
+      if (app.Hazards) {
+        app.Hazards.update(state.hazards, dt);
       }
     }
 
     function checkHazardCollision(player) {
-      if (!player || !app.Platforms) {
-        return false;
-      }
-      const box = app.Platforms.getPlayerBounds(player);
-      for (const h of state.hazards) {
-        const hLeft = h.x - h.w * 0.5 + 3;
-        const hRight = h.x + h.w * 0.5 - 3;
-        const hTop = h.y - h.h + 2;
-        const hBottom = h.y;
-
-        if (
-          box.right > hLeft &&
-          box.left < hRight &&
-          box.bottom > hTop &&
-          box.top < hBottom
-        ) {
-          return true;
-        }
-      }
-      return false;
+      return app.Hazards ? app.Hazards.checkCollision(state.hazards, player) : false;
     }
 
     function update(dt, player) {
@@ -613,41 +581,9 @@
     }
 
     function drawHazards(ctx, t, vfxEnabled) {
-      ctx.save();
-      for (const h of state.hazards) {
-        // Predictable dotted patrol track
-        ctx.strokeStyle = "rgba(28, 22, 18, 0.25)";
-        ctx.lineWidth = 2;
-        ctx.setLineDash([5, 5]);
-        ctx.beginPath();
-        ctx.moveTo(h.minX, h.y - 2);
-        ctx.lineTo(h.maxX, h.y - 2);
-        ctx.stroke();
-        ctx.setLineDash([]);
-
-        // Telegraph warning ring when pausing before reversal
-        if (h.pauseTimer > 0 && vfxEnabled) {
-          const ringAlpha = 0.35 + Math.sin(t * 20) * 0.25;
-          ctx.strokeStyle = `rgba(217, 107, 39, ${ringAlpha})`;
-          ctx.lineWidth = 2;
-          ctx.beginPath();
-          ctx.ellipse(h.x, h.y - 5, h.w * 0.72, h.h * 0.8, 0, 0, Math.PI * 2);
-          ctx.stroke();
-        }
-
-        // Blotting ink spill body
-        ctx.fillStyle = "#16110e";
-        ctx.beginPath();
-        ctx.ellipse(h.x, h.y - h.h * 0.45, h.w * 0.5, h.h * 0.55, 0, 0, Math.PI * 2);
-        ctx.fill();
-
-        // Toxic ember-ink highlight
-        ctx.fillStyle = "rgba(201, 68, 56, 0.75)";
-        ctx.beginPath();
-        ctx.arc(h.x + h.dir * 5, h.y - h.h * 0.55, 3.2, 0, Math.PI * 2);
-        ctx.fill();
+      if (app.Hazards) {
+        app.Hazards.draw(ctx, state.hazards, t, vfxEnabled);
       }
-      ctx.restore();
     }
 
     function drawPyrometerMachine(ctx, t, vfxEnabled) {
