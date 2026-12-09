@@ -22,22 +22,56 @@
     { id: 10, title: "The Eternal Ember", unlocked: false, completed: false, stars: 0 }
   ];
 
+  const TROPHIES = [
+    { id: "level_1", levelId: 1, name: "First Spark", icon: "✦", desc: "Completed Level 1 and awakened the first spark." },
+    { id: "level_2", levelId: 2, name: "Ink Survivor", icon: "🖋", desc: "Survived the blotting ink pressure in Level 2." },
+    { id: "level_3", levelId: 3, name: "Colour Master", icon: "◈", desc: "United all three forge colours in Level 3." },
+    { id: "level_4", levelId: 4, name: "Manuscript Explorer", icon: "📜", desc: "Conquered the moving manuscripts of Level 4." },
+    { id: "level_5", levelId: 5, name: "Core Guardian", icon: "◆", desc: "Shielded the fragile cores in Level 5." },
+    { id: "level_6", levelId: 6, name: "Storm Survivor", icon: "⚡", desc: "Endured the Blotting Storm in Level 6." },
+    { id: "level_7", levelId: 7, name: "Energy Master", icon: "🔋", desc: "Mastered dual-battery energy in Level 7." },
+    { id: "level_8", levelId: 8, name: "Kiln Restorer", icon: "🔥", desc: "Restored all broken kilns in Level 8." },
+    { id: "level_9", levelId: 9, name: "Citadel Champion", icon: "🏰", desc: "Conquered the Inkfall Citadel in Level 9." },
+    { id: "level_10", levelId: 10, name: "Eternal Ember", icon: "☀", desc: "Claimed the Eternal Ember in Level 10." },
+    { id: "master", levelId: 10, isPlatinum: true, name: "MASTER OF INK & EMBER", icon: "♛", desc: "Completed all 10 trials and earned every studio trophy." }
+  ];
+
+  const unlockedAchievements = new Set();
+
   function loadProgress() {
     try {
       const raw = window.localStorage && window.localStorage.getItem(SAVE_KEY);
       if (!raw) {
         return;
       }
-      const saved = JSON.parse(raw);
-      if (!Array.isArray(saved)) {
-        return;
-      }
-      for (const entry of saved) {
+      const parsed = JSON.parse(raw);
+      const levelList = Array.isArray(parsed)
+        ? parsed
+        : parsed && Array.isArray(parsed.levels)
+          ? parsed.levels
+          : [];
+      for (const entry of levelList) {
         const lvl = PLANNED_LEVELS.find((l) => l.id === entry.id);
         if (lvl) {
           lvl.unlocked = lvl.id === 1 ? true : Boolean(entry.unlocked);
           lvl.completed = Boolean(entry.completed);
           lvl.stars = Math.max(0, Math.min(3, Number(entry.stars) || 0));
+        }
+      }
+      if (parsed && Array.isArray(parsed.achievements)) {
+        for (const aid of parsed.achievements) {
+          if (TROPHIES.some((t) => t.id === aid)) {
+            unlockedAchievements.add(aid);
+          }
+        }
+      }
+      // Backfill trophies for already-completed levels if upgrading from older save
+      for (const lvl of PLANNED_LEVELS) {
+        if (lvl.completed) {
+          unlockedAchievements.add(`level_${lvl.id}`);
+          if (lvl.id === 10) {
+            unlockedAchievements.add("master");
+          }
         }
       }
     } catch (_) {
@@ -50,12 +84,15 @@
       if (!window.localStorage) {
         return;
       }
-      const payload = PLANNED_LEVELS.map((l) => ({
-        id: l.id,
-        unlocked: l.unlocked,
-        completed: l.completed,
-        stars: l.stars || 0
-      }));
+      const payload = {
+        levels: PLANNED_LEVELS.map((l) => ({
+          id: l.id,
+          unlocked: l.unlocked,
+          completed: l.completed,
+          stars: l.stars || 0
+        })),
+        achievements: Array.from(unlockedAchievements)
+      };
       window.localStorage.setItem(SAVE_KEY, JSON.stringify(payload));
     } catch (_) {
       // Ignore storage errors silently
@@ -221,9 +258,43 @@
       });
     }
 
+    function renderAchievements() {
+      const gridEl = document.getElementById("achievementGrid");
+      const badgeEl = document.getElementById("achievementCountBadge");
+      if (badgeEl) {
+        badgeEl.textContent = `${unlockedAchievements.size} / ${TROPHIES.length} Trophies Earned`;
+      }
+      if (!gridEl) {
+        return;
+      }
+      gridEl.innerHTML = "";
+      for (const trophy of TROPHIES) {
+        const unlocked = unlockedAchievements.has(trophy.id);
+        const card = document.createElement("div");
+        card.className = [
+          "trophy-card",
+          unlocked ? "is-unlocked" : "is-locked",
+          trophy.isPlatinum ? "is-platinum" : ""
+        ]
+          .filter(Boolean)
+          .join(" ");
+        const tagText = trophy.isPlatinum
+          ? "PLATINUM ACHIEVEMENT"
+          : `LEVEL ${String(trophy.levelId).padStart(2, "0")} TROPHY`;
+        card.innerHTML = `
+          <div class="trophy-icon" aria-hidden="true">${unlocked ? trophy.icon : "🔒"}</div>
+          <span class="trophy-tag">${tagText}</span>
+          <strong class="trophy-name">${trophy.name}</strong>
+          <span class="trophy-desc">${unlocked ? trophy.desc : "Complete Level " + trophy.levelId + " to unlock."}</span>
+        `;
+        gridEl.appendChild(card);
+      }
+    }
+
     function bindEvents() {
       const btnPlay = document.getElementById("btnPlayGame");
       const btnSelectLevel = document.getElementById("btnSelectLevel");
+      const btnAchievements = document.getElementById("btnAchievements");
       const btnHowToPlay = document.getElementById("btnHowToPlay");
       const btnSettings = document.getElementById("btnSettings");
 
@@ -237,6 +308,12 @@
       }
       if (btnSelectLevel) {
         btnSelectLevel.addEventListener("click", () => navigate("levels", 440));
+      }
+      if (btnAchievements) {
+        btnAchievements.addEventListener("click", () => {
+          renderAchievements();
+          navigate("achievements", 440);
+        });
       }
       if (btnHowToPlay) {
         btnHowToPlay.addEventListener("click", () => navigate("howto", 440));
@@ -288,6 +365,7 @@
     }
 
     renderLevels();
+    renderAchievements();
     updateSettingsUi();
     bindEvents();
 
@@ -297,7 +375,8 @@
 
     function markLevelCompleted(levelId, stars) {
       const target = PLANNED_LEVELS.find((l) => l.id === levelId && l.unlocked);
-      let newlyUnlocked = null;
+      let newlyUnlockedLevel = null;
+      const newlyUnlockedTrophies = [];
       if (target) {
         target.completed = true;
         if (typeof stars === "number" && stars > (target.stars || 0)) {
@@ -308,13 +387,31 @@
         if (levelId >= 1 && levelId <= 9 && PLANNED_LEVELS[levelId]) {
           if (!PLANNED_LEVELS[levelId].unlocked) {
             PLANNED_LEVELS[levelId].unlocked = true;
-            newlyUnlocked = PLANNED_LEVELS[levelId];
+            newlyUnlockedLevel = PLANNED_LEVELS[levelId];
           }
         }
+
+        const levelTrophyId = `level_${levelId}`;
+        if (!unlockedAchievements.has(levelTrophyId)) {
+          const trophy = TROPHIES.find((t) => t.id === levelTrophyId);
+          if (trophy) {
+            unlockedAchievements.add(levelTrophyId);
+            newlyUnlockedTrophies.push(trophy);
+          }
+        }
+        if (levelId === 10 && !unlockedAchievements.has("master")) {
+          const masterTrophy = TROPHIES.find((t) => t.id === "master");
+          if (masterTrophy) {
+            unlockedAchievements.add("master");
+            newlyUnlockedTrophies.push(masterTrophy);
+          }
+        }
+
         saveProgress();
         renderLevels();
+        renderAchievements();
       }
-      return newlyUnlocked;
+      return { newlyUnlockedLevel, newlyUnlockedTrophies };
     }
 
     function getProgressSummary() {
@@ -325,6 +422,8 @@
         totalLevels: PLANNED_LEVELS.length,
         totalStars,
         maxStars: PLANNED_LEVELS.length * 3,
+        trophiesEarned: unlockedAchievements.size,
+        trophiesTotal: TROPHIES.length,
         levels: PLANNED_LEVELS.map((l) => ({ ...l }))
       };
     }
@@ -341,6 +440,7 @@
 
   app.Menu = {
     create: createMenuController,
-    PLANNED_LEVELS
+    PLANNED_LEVELS,
+    TROPHIES
   };
 })((window.InkAndEmber = window.InkAndEmber || {}));

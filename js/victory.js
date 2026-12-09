@@ -141,6 +141,11 @@
     const btnFinalPlayAgain = document.getElementById("btnFinalPlayAgain");
     const btnFinalMenu = document.getElementById("btnFinalMenu");
 
+    const achPopupEl = document.getElementById("achievementPopup");
+    const achIconEl = document.getElementById("achievementPopupIcon");
+    const achNameEl = document.getElementById("achievementPopupName");
+    const achDescEl = document.getElementById("achievementPopupDesc");
+
     let activeLevelId = 1;
     let isOpen = false;
     let isFinalOpen = false;
@@ -150,6 +155,8 @@
     let fxLastTime = 0;
     let fxParticles = [];
     let fireworkCooldown = 0;
+    let achQueue = [];
+    let achTimer = 0;
 
     function isSfxAllowed() {
       if (app.Menu && typeof app.Menu.getState === "function") {
@@ -337,10 +344,106 @@
       fxRaf = requestAnimationFrame(stepFxLoop);
     }
 
+    function clearAchievementPopup() {
+      if (achTimer) {
+        clearTimeout(achTimer);
+        achTimer = 0;
+      }
+      achQueue = [];
+      if (achPopupEl) {
+        achPopupEl.classList.remove("is-visible", "is-platinum");
+        achPopupEl.setAttribute("aria-hidden", "true");
+      }
+    }
+
+    function playAchievementChime(isPlatinum) {
+      if (!isSfxAllowed()) {
+        return;
+      }
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) {
+          return;
+        }
+        if (!audioCtx) {
+          audioCtx = new AudioCtx();
+        }
+        if (audioCtx.state === "suspended") {
+          audioCtx.resume();
+        }
+        const now = audioCtx.currentTime;
+        const notes = isPlatinum
+          ? [659.25, 783.99, 987.77, 1318.51]
+          : [587.33, 739.99, 880.0];
+        notes.forEach((freq, i) => {
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          const start = now + i * 0.075;
+          osc.type = "sine";
+          osc.frequency.setValueAtTime(freq, start);
+          gain.gain.setValueAtTime(0.001, start);
+          gain.gain.linearRampToValueAtTime(0.04, start + 0.02);
+          gain.gain.exponentialRampToValueAtTime(0.0008, start + 0.3);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(start);
+          osc.stop(start + 0.32);
+        });
+      } catch (_) {
+        // Ignore browser autoplay restrictions silently
+      }
+    }
+
+    function showNextAchievement() {
+      if (!achPopupEl || achQueue.length === 0) {
+        if (achPopupEl) {
+          achPopupEl.classList.remove("is-visible", "is-platinum");
+          achPopupEl.setAttribute("aria-hidden", "true");
+        }
+        achTimer = 0;
+        return;
+      }
+
+      const next = achQueue.shift();
+      if (achIconEl) {
+        achIconEl.textContent = next.icon || "✦";
+      }
+      if (achNameEl) {
+        achNameEl.textContent = next.name;
+      }
+      if (achDescEl) {
+        achDescEl.textContent = next.desc || "";
+      }
+      achPopupEl.classList.toggle("is-platinum", Boolean(next.isPlatinum));
+      achPopupEl.classList.add("is-visible");
+      achPopupEl.setAttribute("aria-hidden", "false");
+      playAchievementChime(Boolean(next.isPlatinum));
+
+      achTimer = setTimeout(() => {
+        achPopupEl.classList.remove("is-visible");
+        if (achQueue.length > 0) {
+          achTimer = setTimeout(showNextAchievement, 320);
+        } else {
+          achPopupEl.setAttribute("aria-hidden", "true");
+          achTimer = 0;
+        }
+      }, 3800);
+    }
+
+    function queueAchievementPopups(trophies) {
+      if (!Array.isArray(trophies) || trophies.length === 0) {
+        return;
+      }
+      clearAchievementPopup();
+      achQueue = trophies.slice();
+      achTimer = setTimeout(showNextAchievement, 450);
+    }
+
     function hideAll() {
       isOpen = false;
       isFinalOpen = false;
       actionLocked = false;
+      clearAchievementPopup();
       if (modalEl) {
         modalEl.classList.remove("is-open");
         modalEl.setAttribute("aria-hidden", "true");
@@ -419,9 +522,18 @@
       };
 
       const rating = computeStars(stats);
-      let newlyUnlocked = null;
+      let newlyUnlockedLevel = null;
+      let newlyUnlockedTrophies = [];
       if (typeof cb.markLevelCompleted === "function") {
-        newlyUnlocked = cb.markLevelCompleted(levelId, rating.stars);
+        const res = cb.markLevelCompleted(levelId, rating.stars);
+        if (res && typeof res === "object" && "newlyUnlockedLevel" in res) {
+          newlyUnlockedLevel = res.newlyUnlockedLevel;
+          newlyUnlockedTrophies = Array.isArray(res.newlyUnlockedTrophies)
+            ? res.newlyUnlockedTrophies
+            : [];
+        } else {
+          newlyUnlockedLevel = res || null;
+        }
       }
 
       const numStr = String(levelId).padStart(2, "0");
@@ -460,9 +572,9 @@
       }
 
       if (unlockBannerEl && unlockTextEl) {
-        if (newlyUnlocked) {
-          const nextNum = String(newlyUnlocked.id).padStart(2, "0");
-          unlockTextEl.textContent = `UNLOCKED: LEVEL ${nextNum} — ${newlyUnlocked.title.toUpperCase()}`;
+        if (newlyUnlockedLevel) {
+          const nextNum = String(newlyUnlockedLevel.id).padStart(2, "0");
+          unlockTextEl.textContent = `UNLOCKED: LEVEL ${nextNum} — ${newlyUnlockedLevel.title.toUpperCase()}`;
           unlockBannerEl.classList.add("is-visible");
           unlockBannerEl.setAttribute("aria-hidden", "false");
         } else {
@@ -485,7 +597,8 @@
         modalEl.setAttribute("aria-hidden", "false");
       }
 
-      playVictorySound(Boolean(newlyUnlocked));
+      playVictorySound(Boolean(newlyUnlockedLevel));
+      queueAchievementPopups(newlyUnlockedTrophies);
       startFxLoop();
     }
 

@@ -57,6 +57,9 @@
               <button type="button" id="btnSelectLevel" class="menu-btn">
                 SELECT LEVEL
               </button>
+              <button type="button" id="btnAchievements" class="menu-btn">
+                ACHIEVEMENTS
+              </button>
               <button type="button" id="btnHowToPlay" class="menu-btn">
                 HOW TO PLAY
               </button>
@@ -328,6 +331,17 @@
               </div>
             </div>
 
+            <!-- Achievement Unlocked Popup (non-blocking) -->
+            <div id="achievementPopup" class="achievement-popup" role="status" aria-live="polite" aria-hidden="true">
+              <div id="achievementPopupIcon" class="achievement-popup-icon" aria-hidden="true">✦</div>
+              <div class="achievement-popup-body">
+                <span class="achievement-popup-kicker">ACHIEVEMENT UNLOCKED!</span>
+                <strong id="achievementPopupName" class="achievement-popup-name">First Spark</strong>
+                <span id="achievementPopupDesc" class="achievement-popup-desc">Awakened the studio's very first spark.</span>
+              </div>
+              <span class="achievement-popup-sparkle" aria-hidden="true">✦</span>
+            </div>
+
             <!-- Level Game Over Modal -->
             <div id="levelGameOverModal" class="game-modal" aria-hidden="true">
               <div class="panel-card panel-card--compact game-over-card">
@@ -355,6 +369,21 @@
               <h2 class="panel-title">SELECT LEVEL</h2>
               <div class="menu-rule" aria-hidden="true"></div>
               <div id="levelGrid" class="level-grid"></div>
+              <div class="panel-actions">
+                <button type="button" class="menu-btn" data-action="back-menu">
+                  BACK TO MENU
+                </button>
+              </div>
+            </div>
+          </section>
+
+          <!-- Achievements & Trophy Collection Panel -->
+          <section class="menu-screen" data-screen="achievements" aria-label="Achievements" aria-hidden="true">
+            <div class="panel-card panel-card--wide achievements-card">
+              <h2 class="panel-title">ACHIEVEMENTS &amp; TROPHIES</h2>
+              <p id="achievementCountBadge" class="achievements-summary">0 / 11 Trophies Earned</p>
+              <div class="menu-rule" aria-hidden="true"></div>
+              <div id="achievementGrid" class="achievement-grid"></div>
               <div class="panel-actions">
                 <button type="button" class="menu-btn" data-action="back-menu">
                   BACK TO MENU
