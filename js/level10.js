@@ -400,7 +400,7 @@
         pyroModalEl.classList.remove("is-level3-colors");
       }
 
-      if (finalVictoryModalEl) {
+      if (finalVictoryModalEl && !app.Victory) {
         finalVictoryModalEl.classList.toggle("is-open", state.completed);
         finalVictoryModalEl.setAttribute("aria-hidden", String(!state.completed));
         if (state.completed && finalCompletedCountEl) {
@@ -604,7 +604,7 @@
         player.defeatEmbers = [];
       }
 
-      if (finalVictoryModalEl) {
+      if (finalVictoryModalEl && !app.Victory) {
         finalVictoryModalEl.classList.remove("is-open");
         finalVictoryModalEl.setAttribute("aria-hidden", "true");
       }
@@ -1210,36 +1210,6 @@
         });
       }
 
-      const btnFinalPlayAgain = document.getElementById("btnFinalPlayAgain");
-      if (btnFinalPlayAgain) {
-        btnFinalPlayAgain.addEventListener("click", () => {
-          btnFinalPlayAgain.blur();
-          if (state.active && typeof opts.onRequestRestart === "function") {
-            opts.onRequestRestart();
-          }
-        });
-      }
-
-      const btnFinalLevels = document.getElementById("btnFinalLevels");
-      if (btnFinalLevels) {
-        btnFinalLevels.addEventListener("click", () => {
-          btnFinalLevels.blur();
-          if (state.active && typeof onOpenLevelSelect === "function") {
-            onOpenLevelSelect();
-          }
-        });
-      }
-
-      const btnFinalMenu = document.getElementById("btnFinalMenu");
-      if (btnFinalMenu) {
-        btnFinalMenu.addEventListener("click", () => {
-          btnFinalMenu.blur();
-          if (state.active && typeof onReturnMenu === "function") {
-            onReturnMenu();
-          }
-        });
-      }
-
       const btnGameOverRestart = document.getElementById("btnGameOverRestart");
       if (btnGameOverRestart) {
         btnGameOverRestart.addEventListener("click", () => {
@@ -1291,7 +1261,27 @@
       getCameraShake,
       isPanelOpen: () => state.openTargetId !== -1,
       isCompleted: () => state.completed,
-      isFailed: () => state.failed
+      isFailed: () => state.failed,
+      getVictoryStats: () => {
+        const avgCore =
+          state.stations.reduce(
+            (sum, st) =>
+              sum +
+              (typeof st.coreIntegrity === "number"
+                ? st.coreIntegrity
+                : app.Pyrometer && app.Pyrometer.getCoreIntegrity
+                  ? app.Pyrometer.getCoreIntegrity(st)
+                  : 100),
+            0
+          ) / Math.max(1, state.stations.length);
+        return {
+          levelId: 10,
+          time: state.time,
+          coreIntegrity: avgCore,
+          objectivesDone: OBJECTIVES.length,
+          objectivesTotal: OBJECTIVES.length
+        };
+      }
     };
   }
 

@@ -294,7 +294,7 @@
         pyroModalEl.classList.remove("is-level3-colors");
       }
 
-      if (victoryModalEl) {
+      if (victoryModalEl && !app.Victory) {
         victoryModalEl.classList.toggle("is-open", state.completed);
         victoryModalEl.setAttribute("aria-hidden", String(!state.completed));
         if (state.completed) {
@@ -993,7 +993,14 @@
       render,
       isPanelOpen: () => state.panelOpen,
       isCompleted: () => state.completed,
-      isFailed: () => state.failed
+      isFailed: () => state.failed,
+      getVictoryStats: () => ({
+        levelId: 7,
+        time: state.time,
+        coreIntegrity: state.coreIntegrity,
+        objectivesDone: OBJECTIVES.length,
+        objectivesTotal: OBJECTIVES.length
+      })
     };
   }
 

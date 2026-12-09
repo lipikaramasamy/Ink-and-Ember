@@ -236,7 +236,7 @@
         pyroModalEl.classList.toggle("is-open", state.panelOpen);
         pyroModalEl.setAttribute("aria-hidden", String(!state.panelOpen));
       }
-      if (victoryModalEl) {
+      if (victoryModalEl && !app.Victory) {
         victoryModalEl.classList.toggle("is-open", state.completed);
         victoryModalEl.setAttribute("aria-hidden", String(!state.completed));
         if (state.completed) {
@@ -832,7 +832,14 @@
       render,
       isPanelOpen: () => state.panelOpen,
       isCompleted: () => state.completed,
-      isFailed: () => state.failed
+      isFailed: () => state.failed,
+      getVictoryStats: () => ({
+        levelId: 2,
+        time: state.time,
+        coreIntegrity: state.coreIntegrity,
+        objectivesDone: OBJECTIVES.length,
+        objectivesTotal: OBJECTIVES.length
+      })
     };
   }
 

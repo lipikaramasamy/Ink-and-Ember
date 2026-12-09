@@ -10,6 +10,7 @@
   function init() {
     let surface = null;
     let menuController = null;
+    let victoryController = null;
     let level1 = null;
     let level2 = null;
     let level3 = null;
@@ -286,6 +287,9 @@
         }
       } else if (!gameActive && input) {
         input.reset();
+        if (victoryController) {
+          victoryController.hideAll();
+        }
       }
       wasGameActive = gameActive;
 
@@ -303,12 +307,23 @@
     surface = app.CanvasManager.create("gameCanvas", renderFrame);
 
     const sharedCallbacks = {
-      onCompleteLevel: (levelId) => {
-        if (menuController && menuController.markLevelCompleted) {
+      onCompleteLevel: (levelId, levelStats) => {
+        const activeLevel = getActiveLevel();
+        const stats =
+          levelStats ||
+          (activeLevel && typeof activeLevel.getVictoryStats === "function"
+            ? activeLevel.getVictoryStats()
+            : { levelId });
+        if (victoryController) {
+          victoryController.show(levelId, stats, player);
+        } else if (menuController && menuController.markLevelCompleted) {
           menuController.markLevelCompleted(levelId);
         }
       },
       onRequestRestart: () => {
+        if (victoryController) {
+          victoryController.hideAll();
+        }
         const activeLevel = getActiveLevel();
         if (activeLevel) {
           activeLevel.reset(player);
@@ -458,6 +473,35 @@
         onSelectLevel: (levelId) => {
           selectActiveLevel(levelId);
         }
+      });
+    }
+
+    if (app.Victory && typeof app.Victory.create === "function") {
+      victoryController = app.Victory.create({
+        markLevelCompleted: (levelId, stars) =>
+          menuController && menuController.markLevelCompleted
+            ? menuController.markLevelCompleted(levelId, stars)
+            : null,
+        getProgressSummary: () =>
+          menuController && menuController.getProgressSummary
+            ? menuController.getProgressSummary()
+            : { completedCount: 10, totalLevels: 10, totalStars: 30, maxStars: 30 },
+        onReplayLevel: sharedCallbacks.onRequestRestart,
+        onNextLevel: sharedCallbacks.onContinueAfterVictory,
+        onReplayGame: () => {
+          selectActiveLevel(1);
+          if (level1) {
+            level1.reset(player);
+          }
+          if (app.Pyrometer && app.Pyrometer.updateSelectedColorHud) {
+            app.Pyrometer.updateSelectedColorHud(null);
+          }
+          if (input) {
+            input.reset();
+          }
+          renderFrame();
+        },
+        onReturnMenu: sharedCallbacks.onReturnMenu
       });
     }
 

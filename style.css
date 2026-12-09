@@ -1282,3 +1282,180 @@ body {
     box-shadow: 0 0 8px rgba(242, 159, 56, 0.55);
   }
 }
+
+/* Upgraded All-Levels Victory & Final Completion System */
+.victory-modal {
+  background: rgba(16, 11, 7, 0.72);
+  backdrop-filter: blur(2px);
+}
+
+.victory-fx-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.victory-card {
+  position: relative;
+  z-index: 2;
+  width: min(500px, 92%);
+  max-height: 92%;
+  overflow-y: auto;
+  border: 2px solid #c49a52;
+  box-shadow:
+    0 20px 46px rgba(14, 9, 6, 0.62),
+    inset 0 0 24px rgba(196, 154, 82, 0.2);
+  transform: translateY(14px) scale(0.96);
+  transition: transform 320ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.game-modal.is-open .victory-card {
+  transform: translateY(0) scale(1);
+}
+
+.victory-headline {
+  font-size: clamp(1.05rem, 2.2vw, 1.35rem);
+  letter-spacing: 0.06em;
+  color: #2b1a0e;
+  text-shadow: 0 0 12px rgba(242, 159, 56, 0.38);
+}
+
+.victory-stars {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+  margin: 8px 0 4px;
+}
+
+.victory-star {
+  font-size: 1.7rem;
+  line-height: 1;
+  color: rgba(94, 70, 48, 0.28);
+  transition: transform 280ms ease, color 280ms ease, text-shadow 280ms ease;
+}
+
+.victory-star.is-earned {
+  color: #e69d2c;
+  text-shadow: 0 0 12px rgba(242, 159, 56, 0.7);
+  animation: victoryStarPop 420ms ease both;
+}
+
+.victory-star.is-earned:nth-child(2) {
+  animation-delay: 110ms;
+}
+
+.victory-star.is-earned:nth-child(3) {
+  animation-delay: 220ms;
+}
+
+.victory-star-reason {
+  margin: 0 0 10px;
+  font-size: 0.76rem;
+  font-weight: 700;
+  color: #6b4628;
+}
+
+.victory-copy {
+  margin-bottom: 10px;
+  font-size: 0.84rem;
+}
+
+.victory-stats-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(100px, 1fr));
+  gap: 8px;
+  margin: 8px 0 12px;
+}
+
+.victory-stats-grid .l1-stat-pill.is-hidden {
+  display: none;
+}
+
+.victory-unlock-banner {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  margin: 6px 0 12px;
+  padding: 7px 12px;
+  font-size: 0.76rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: #241911;
+  background: linear-gradient(90deg, rgba(242, 159, 56, 0.2), rgba(255, 224, 140, 0.35), rgba(242, 159, 56, 0.2));
+  border: 1px solid #c49a52;
+  border-radius: 6px;
+  animation: unlockPulse 2.2s ease-in-out infinite;
+}
+
+.victory-unlock-banner.is-visible {
+  display: flex;
+}
+
+.unlock-spark {
+  color: #d96b27;
+}
+
+.victory-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+
+.victory-actions .menu-btn {
+  min-width: 122px;
+  padding: 9px 14px;
+  font-size: 0.78rem;
+}
+
+.finale-crest {
+  margin-bottom: 4px;
+  font-size: 1.15rem;
+  letter-spacing: 0.22em;
+  color: #d9821f;
+  text-shadow: 0 0 12px rgba(242, 159, 56, 0.65);
+  animation: l1GoldGlow 2.4s ease-in-out infinite;
+}
+
+.finale-totals {
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+  margin: 12px 0 14px;
+  flex-wrap: wrap;
+}
+
+.level-stars-badge {
+  display: block;
+  margin-top: 2px;
+  font-size: 0.72rem;
+  letter-spacing: 0.14em;
+  color: #c98824;
+}
+
+@keyframes victoryStarPop {
+  0% {
+    transform: scale(0.4);
+    opacity: 0.2;
+  }
+  70% {
+    transform: scale(1.22);
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+@keyframes unlockPulse {
+  0%, 100% {
+    box-shadow: 0 0 0 rgba(242, 159, 56, 0);
+  }
+  50% {
+    box-shadow: 0 0 14px rgba(242, 159, 56, 0.45);
+  }
+}

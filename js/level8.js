@@ -312,7 +312,7 @@
         pyroModalEl.classList.remove("is-level3-colors");
       }
 
-      if (victoryModalEl) {
+      if (victoryModalEl && !app.Victory) {
         victoryModalEl.classList.toggle("is-open", state.completed);
         victoryModalEl.setAttribute("aria-hidden", String(!state.completed));
         if (state.completed) {
@@ -968,7 +968,27 @@
       render,
       isPanelOpen: () => state.openStationId !== -1,
       isCompleted: () => state.completed,
-      isFailed: () => state.failed
+      isFailed: () => state.failed,
+      getVictoryStats: () => {
+        const avgCore =
+          state.stations.reduce(
+            (sum, st) =>
+              sum +
+              (typeof st.coreIntegrity === "number"
+                ? st.coreIntegrity
+                : app.Pyrometer && app.Pyrometer.getCoreIntegrity
+                  ? app.Pyrometer.getCoreIntegrity(st)
+                  : 100),
+            0
+          ) / Math.max(1, state.stations.length);
+        return {
+          levelId: 8,
+          time: state.time,
+          coreIntegrity: avgCore,
+          objectivesDone: OBJECTIVES.length,
+          objectivesTotal: OBJECTIVES.length
+        };
+      }
     };
   }
 

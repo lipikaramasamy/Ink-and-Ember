@@ -506,7 +506,7 @@
           gameOverReasonEl.textContent = state.failureReason;
         }
       }
-      if (victoryModalEl) {
+      if (victoryModalEl && !app.Victory) {
         victoryModalEl.classList.toggle("is-open", state.completed);
         victoryModalEl.setAttribute("aria-hidden", String(!state.completed));
         if (state.completed) {
@@ -1355,26 +1355,6 @@
         });
       }
 
-      const btnVictoryReplay = document.getElementById("btnVictoryReplay");
-      if (btnVictoryReplay) {
-        btnVictoryReplay.addEventListener("click", () => {
-          btnVictoryReplay.blur();
-          if (typeof opts.onRequestRestart === "function") {
-            opts.onRequestRestart();
-          }
-        });
-      }
-
-      const btnVictoryContinue = document.getElementById("btnVictoryContinue");
-      if (btnVictoryContinue) {
-        btnVictoryContinue.addEventListener("click", () => {
-          btnVictoryContinue.blur();
-          if (typeof opts.onContinueAfterVictory === "function") {
-            opts.onContinueAfterVictory();
-          }
-        });
-      }
-
       const btnHudMenu = document.getElementById("btnHudMenu");
       if (btnHudMenu) {
         btnHudMenu.addEventListener("click", () => {
@@ -1449,7 +1429,14 @@
       render,
       isPanelOpen: () => state.panelOpen || state.introOpen,
       isCompleted: () => state.completed,
-      isFailed: () => state.failed
+      isFailed: () => state.failed,
+      getVictoryStats: () => ({
+        levelId: 1,
+        time: state.time,
+        coreIntegrity: state.coreIntegrity,
+        objectivesDone: OBJECTIVES.length,
+        objectivesTotal: OBJECTIVES.length
+      })
     };
   }
 

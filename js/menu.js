@@ -7,18 +7,62 @@
 (function (app) {
   "use strict";
 
+  const SAVE_KEY = "ink_and_ember_progress_v1";
+
   const PLANNED_LEVELS = [
-    { id: 1, title: "The First Spark", unlocked: true, completed: false },
-    { id: 2, title: "Ink Pressure", unlocked: false, completed: false },
-    { id: 3, title: "The Colour Forge", unlocked: false, completed: false },
-    { id: 4, title: "Moving Manuscripts", unlocked: false, completed: false },
-    { id: 5, title: "Burning Core", unlocked: false, completed: false },
-    { id: 6, title: "Blotting Storm", unlocked: false, completed: false },
-    { id: 7, title: "Dual Energy", unlocked: false, completed: false },
-    { id: 8, title: "The Broken Kiln", unlocked: false, completed: false },
-    { id: 9, title: "Inkfall Citadel", unlocked: false, completed: false },
-    { id: 10, title: "The Eternal Ember", unlocked: false, completed: false }
+    { id: 1, title: "The First Spark", unlocked: true, completed: false, stars: 0 },
+    { id: 2, title: "Ink Pressure", unlocked: false, completed: false, stars: 0 },
+    { id: 3, title: "The Colour Forge", unlocked: false, completed: false, stars: 0 },
+    { id: 4, title: "Moving Manuscripts", unlocked: false, completed: false, stars: 0 },
+    { id: 5, title: "Burning Core", unlocked: false, completed: false, stars: 0 },
+    { id: 6, title: "Blotting Storm", unlocked: false, completed: false, stars: 0 },
+    { id: 7, title: "Dual Energy", unlocked: false, completed: false, stars: 0 },
+    { id: 8, title: "The Broken Kiln", unlocked: false, completed: false, stars: 0 },
+    { id: 9, title: "Inkfall Citadel", unlocked: false, completed: false, stars: 0 },
+    { id: 10, title: "The Eternal Ember", unlocked: false, completed: false, stars: 0 }
   ];
+
+  function loadProgress() {
+    try {
+      const raw = window.localStorage && window.localStorage.getItem(SAVE_KEY);
+      if (!raw) {
+        return;
+      }
+      const saved = JSON.parse(raw);
+      if (!Array.isArray(saved)) {
+        return;
+      }
+      for (const entry of saved) {
+        const lvl = PLANNED_LEVELS.find((l) => l.id === entry.id);
+        if (lvl) {
+          lvl.unlocked = lvl.id === 1 ? true : Boolean(entry.unlocked);
+          lvl.completed = Boolean(entry.completed);
+          lvl.stars = Math.max(0, Math.min(3, Number(entry.stars) || 0));
+        }
+      }
+    } catch (_) {
+      // Ignore storage errors silently
+    }
+  }
+
+  function saveProgress() {
+    try {
+      if (!window.localStorage) {
+        return;
+      }
+      const payload = PLANNED_LEVELS.map((l) => ({
+        id: l.id,
+        unlocked: l.unlocked,
+        completed: l.completed,
+        stars: l.stars || 0
+      }));
+      window.localStorage.setItem(SAVE_KEY, JSON.stringify(payload));
+    } catch (_) {
+      // Ignore storage errors silently
+    }
+  }
+
+  loadProgress();
 
   const state = {
     soundEnabled: true,
@@ -153,9 +197,14 @@
           : level.unlocked
             ? "Available"
             : "Locked";
+        const starCount = Math.max(0, Math.min(3, level.stars || 0));
+        const starsHtml = level.completed
+          ? `<span class="level-stars-badge">${"★".repeat(starCount)}${"☆".repeat(3 - starCount)}</span>`
+          : "";
         card.innerHTML = `
           <span class="level-num">LEVEL ${numLabel}</span>
           <span class="level-name">${level.title}</span>
+          ${starsHtml}
           <span class="level-status">${statusLabel}</span>
         `;
 
@@ -246,15 +295,38 @@
       navigation.refreshSelection();
     }
 
-    function markLevelCompleted(levelId) {
+    function markLevelCompleted(levelId, stars) {
       const target = PLANNED_LEVELS.find((l) => l.id === levelId && l.unlocked);
+      let newlyUnlocked = null;
       if (target) {
         target.completed = true;
-        if (levelId >= 1 && levelId <= 9 && PLANNED_LEVELS[levelId]) {
-          PLANNED_LEVELS[levelId].unlocked = true;
+        if (typeof stars === "number" && stars > (target.stars || 0)) {
+          target.stars = Math.max(1, Math.min(3, Math.round(stars)));
+        } else if (!target.stars) {
+          target.stars = 1;
         }
+        if (levelId >= 1 && levelId <= 9 && PLANNED_LEVELS[levelId]) {
+          if (!PLANNED_LEVELS[levelId].unlocked) {
+            PLANNED_LEVELS[levelId].unlocked = true;
+            newlyUnlocked = PLANNED_LEVELS[levelId];
+          }
+        }
+        saveProgress();
         renderLevels();
       }
+      return newlyUnlocked;
+    }
+
+    function getProgressSummary() {
+      const completedCount = PLANNED_LEVELS.filter((l) => l.completed).length;
+      const totalStars = PLANNED_LEVELS.reduce((sum, l) => sum + (l.stars || 0), 0);
+      return {
+        completedCount,
+        totalLevels: PLANNED_LEVELS.length,
+        totalStars,
+        maxStars: PLANNED_LEVELS.length * 3,
+        levels: PLANNED_LEVELS.map((l) => ({ ...l }))
+      };
     }
 
     return {
@@ -262,7 +334,8 @@
       getActiveScreen: () =>
         navigation ? navigation.getCurrentScreen() : "menu",
       navigateTo: (screenName) => navigate(screenName, 440),
-      markLevelCompleted
+      markLevelCompleted,
+      getProgressSummary
     };
   }
 
